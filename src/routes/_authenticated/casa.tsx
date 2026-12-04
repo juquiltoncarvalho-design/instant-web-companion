@@ -696,6 +696,7 @@ function Dashboard() {
 
         {/* Right column: AI + Activity */}
         <div className="col-span-12 lg:col-span-4 flex flex-col gap-4 md:gap-6">
+          <PresenceCard key={homes.current?.id ?? "no-home"} homeId={homes.current?.id ?? null} canControl={canControl} />
           {/* AI Assistant */}
           <div className="rounded-3xl bg-card border border-border p-5 flex flex-col min-h-[420px]">
             <div className="flex items-center justify-between mb-4">

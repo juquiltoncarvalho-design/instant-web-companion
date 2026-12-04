@@ -271,6 +271,7 @@ export type Database = {
           home_id: string
           id: string
           occupied: boolean
+          person_name: string | null
           room: string
           source: string
           updated_at: string
@@ -280,6 +281,7 @@ export type Database = {
           home_id: string
           id?: string
           occupied?: boolean
+          person_name?: string | null
           room: string
           source?: string
           updated_at?: string
@@ -288,6 +290,7 @@ export type Database = {
           home_id?: string
           id?: string
           occupied?: boolean
+          person_name?: string | null
           room?: string
           source?: string
           updated_at?: string

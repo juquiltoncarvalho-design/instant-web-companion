@@ -10,3 +10,4 @@
 <!-- LOVABLE:END -->
 
 - Floor-plan door controls delegate state changes to dashboard callbacks; keep a single state owner so room tiles and the floor plan remain synchronized.
+- Presence assignments use a shared pure transition planner and home-scoped database writes; this keeps movement testable and existing 3D presence subscriptions synchronized.
