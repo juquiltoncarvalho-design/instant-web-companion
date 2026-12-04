@@ -180,12 +180,13 @@ CREATE TABLE public.presence_sensors (
   home_id uuid NOT NULL REFERENCES public.homes(id) ON DELETE CASCADE,
   room text NOT NULL,
   occupied boolean NOT NULL DEFAULT false,
+  person_name text,
   source text NOT NULL DEFAULT 'manual',
   updated_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (home_id, room)
 );
 GRANT SELECT ON public.presence_sensors TO authenticated;
-GRANT UPDATE (occupied, source) ON public.presence_sensors TO authenticated;
+GRANT UPDATE (occupied, source, person_name) ON public.presence_sensors TO authenticated;
 GRANT ALL ON public.presence_sensors TO service_role;
 ALTER TABLE public.presence_sensors ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "sensors members read" ON public.presence_sensors FOR SELECT TO authenticated
@@ -265,10 +266,20 @@ CREATE TRIGGER home_state_audit BEFORE UPDATE ON public.home_states FOR EACH ROW
 
 CREATE OR REPLACE FUNCTION public.trg_presence_audit()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  _label text;
 BEGIN
   NEW.updated_at := now();
-  IF OLD.occupied IS DISTINCT FROM NEW.occupied THEN
-    PERFORM public.record_audit(NEW.home_id, NEW.room || ': presenÃ§a ' || CASE WHEN NEW.occupied THEN 'detetada' ELSE 'vazia' END, NULL);
+  IF OLD.occupied IS DISTINCT FROM NEW.occupied OR OLD.person_name IS DISTINCT FROM NEW.person_name THEN
+    IF NEW.occupied THEN
+      _label := NEW.room || ': presença detetada';
+      IF NEW.person_name IS NOT NULL AND btrim(NEW.person_name) <> '' THEN
+        _label := _label || ' (' || NEW.person_name || ')';
+      END IF;
+    ELSE
+      _label := NEW.room || ': presença vazia';
+    END IF;
+    PERFORM public.record_audit(NEW.home_id, _label, NULL);
   END IF;
   RETURN NEW;
 END $$;
