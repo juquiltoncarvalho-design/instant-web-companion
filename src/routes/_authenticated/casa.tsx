@@ -497,6 +497,7 @@ function Dashboard() {
   return (
     <div className="min-h-screen w-full bg-background text-foreground p-4 md:p-8">
       <div className="max-w-7xl mx-auto grid grid-cols-12 gap-4 md:gap-6">
+        <AppHeader homes={homes.list} current={homes.current} onSelect={homes.select} />
         {/* Header */}
         <header className="col-span-12 flex flex-col md:flex-row md:items-end md:justify-between gap-3 px-1">
           <div>
@@ -587,6 +588,7 @@ function Dashboard() {
           {/* Weather */}
           <GlassWeatherCard />
           <WifiCard />
+          <PresenceCard homeId={homes.current?.id ?? null} canControl={canControl} />
 
           {/* Scenes */}
           <div className="grid grid-cols-3 gap-3">
@@ -631,6 +633,7 @@ function Dashboard() {
                   <div className="grid grid-cols-2 gap-2">
                     <TileButton active={r.light} icon={Lightbulb} label="Luz" onClick={(e) => { e.stopPropagation(); toggleLight(q.id); }} />
                     <TileButton active={r.window} icon={AppWindow} label={r.window ? "Fechar janela" : "Abrir janela"} onClick={(e) => { e.stopPropagation(); toggleWindow(q.id); }} />
+                    <TileButton active={r.ac.on} icon={Snowflake} label={r.ac.on ? `AC ${r.ac.temp}°` : "AC"} onClick={(e) => { e.stopPropagation(); toggleAC(q.id); }} />
                     {q.tv && <TileButton active={r.tv.on} icon={Tv} label={r.tv.on ? CANAIS_TV[r.tv.channel - 1] : "TV"} onClick={(e) => { e.stopPropagation(); toggleTV(q.id); }} />}
                   </div>
                 </div>
@@ -673,6 +676,19 @@ function Dashboard() {
                     ? "Modo automático: a janela fecha-se sozinha aos 30 segundos, e as cenas e a Ana abrem e fecham por ti."
                     : "Modo manual: abres e fechas tu, a janela fica como a deixares."}
                 </p>
+              </div>
+              {/* AC */}
+              <div className="rounded-2xl bg-muted/40 border border-border p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground"><Snowflake className="w-4 h-4" /> Ar condicionado</div>
+                  <button onClick={() => toggleAC(selectedRoom)} className={`text-xs px-2 py-1 rounded-full ${roomSel.ac.on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{roomSel.ac.on ? "Ligado" : "Desligado"}</button>
+                </div>
+                <div className="flex items-center justify-center gap-3">
+                  <button onClick={() => setACTemp(selectedRoom, -1)} className="w-9 h-9 rounded-lg bg-muted hover:bg-accent flex items-center justify-center"><ChevronDown className="w-4 h-4" /></button>
+                  <div className="text-2xl font-light tabular-nums w-16 text-center">{roomSel.ac.temp}°</div>
+                  <button onClick={() => setACTemp(selectedRoom, 1)} className="w-9 h-9 rounded-lg bg-muted hover:bg-accent flex items-center justify-center"><ChevronUp className="w-4 h-4" /></button>
+                </div>
+                <p className="mt-3 text-xs text-muted-foreground text-center">{roomSel.ac.on ? "A climatizar a divisão" : "Desligado"}</p>
               </div>
               {/* TV */}
               {selMeta.tv && <div className="rounded-2xl bg-muted/40 border border-border p-4">

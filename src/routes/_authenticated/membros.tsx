@@ -42,10 +42,13 @@ function MembrosPage() {
   const convidar = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!current || !email.trim()) return;
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const { error } = await supabase.from("home_invites").insert({ home_id: current.id, email: email.trim().toLowerCase(), role, created_by: user.id } as any);
-    setMsg(error ? error.message : `Convite enviado para ${email}.`);
+    const emailLimpo = email.trim().toLowerCase();
+    const { error } = await supabase.rpc("invite_member", {
+      _home: current.id,
+      _email: emailLimpo,
+      _role: role,
+    });
+    setMsg(error ? error.message : `Convite enviado para ${emailLimpo}. Se já tiver conta, o acesso é dado de imediato.`);
     if (!error) { setEmail(""); void carregar(); }
   };
 

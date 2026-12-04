@@ -206,6 +206,8 @@ GRANT ALL ON public.audit_log TO service_role;
 ALTER TABLE public.audit_log ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "audit owner or admin" ON public.audit_log FOR SELECT TO authenticated
   USING (public.home_role(home_id, auth.uid()) = 'owner' OR actor_id = auth.uid() OR public.has_role(auth.uid(), 'admin'));
+CREATE POLICY "audit self insert" ON public.audit_log FOR INSERT TO authenticated
+  WITH CHECK (actor_id = auth.uid());
 
 CREATE TABLE public.notifications (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -10,11 +10,17 @@ export function AppHeader({ homes, current, onSelect }: { homes: HomeRef[]; curr
   const papel = current?.role === "owner" ? "Dono" : current?.role === "member" ? "Familiar" : "Visitante";
   const [notificacoes, setNotificacoes] = useState<Notificacao[]>([]);
   const [aberto, setAberto] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     void (async () => {
-      const { data } = await supabase.from("notifications").select("id,title,body,read,created_at").eq("read", false).order("created_at", { ascending: false }).limit(20);
-      setNotificacoes((data ?? []) as Notificacao[]);
+      const { data: { user } } = await supabase.auth.getUser();
+      const [notifs, admin] = await Promise.all([
+        supabase.from("notifications").select("id,title,body,read,created_at").eq("read", false).order("created_at", { ascending: false }).limit(20),
+        user ? supabase.from("user_roles").select("role").eq("user_id", user.id).eq("role", "admin").maybeSingle() : Promise.resolve({ data: null }),
+      ]);
+      setNotificacoes((notifs.data ?? []) as Notificacao[]);
+      setIsAdmin(!!admin.data);
     })();
   }, []);
 
@@ -36,6 +42,7 @@ export function AppHeader({ homes, current, onSelect }: { homes: HomeRef[]; curr
       <div className="flex items-center gap-2">
         <button onClick={() => navigate({ to: "/conta" })} className="rounded-full border border-border px-3 py-1 hover:bg-accent">Conta</button>
         <button onClick={() => navigate({ to: "/membros" })} className="rounded-full border border-border px-3 py-1 hover:bg-accent">Membros</button>
+        {isAdmin && <button onClick={() => navigate({ to: "/admin" })} className="rounded-full border border-border px-3 py-1 hover:bg-accent">Admin</button>}
         <div className="relative">
           <button onClick={() => { setAberto(!aberto); if (!aberto) void marcarLidas(); }} className="rounded-full border border-border px-3 py-1 hover:bg-accent" title="Notificações">
             Avisos{notificacoes.length > 0 ? ` (${notificacoes.length})` : ""}

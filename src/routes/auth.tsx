@@ -23,7 +23,11 @@ function AuthPage() {
   const [mode, setMode] = useState<"in" | "up">("in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useState(() =>
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("blocked") === "1"
+      ? "A tua conta está bloqueada. Contacta o administrador."
+      : "",
+  );
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setMsg("");
     if (mode === "up") {

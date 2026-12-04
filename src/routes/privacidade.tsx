@@ -16,12 +16,20 @@ function PrivacidadePage() {
   const apagar = async () => {
     const ok = await confirmCritical("Apagar a tua conta e todos os dados");
     if (!ok) return;
-    // A remoção completa é feita por uma função de serviço; aqui pedimos confirmação
-    // e deixamos registo para o administrador.
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
-    const { error } = await supabase.from("audit_log").insert({ actor_id: user.id, action: "pedido_apagar_conta", details: { email: user.email } } as any);
-    if (error) return setMsg(error.message);
+
+    const { error } = await supabase.from("audit_log").insert({
+      actor_id: user.id,
+      action: "pedido_apagar_conta",
+      details: { email: user.email },
+    } as any);
+
+    if (error) {
+      setMsg("Não foi possível registar o pedido automaticamente. Contacta o administrador para apagar a conta.");
+      return;
+    }
+
     setMsg("Pedido registado. A tua conta será apagada pelo administrador.");
   };
 
