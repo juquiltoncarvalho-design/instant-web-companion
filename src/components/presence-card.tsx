@@ -46,10 +46,15 @@ export function PresenceCard({ homeId, canControl }: { homeId: string | null; ca
     setRows([]); setMembers([]); setSelected(null);
     if (!homeId) return;
     void loadSensors(); void loadMembers();
-    const channel = supabase.channel(`presence_${homeId}`)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "presence_sensors", filter: `home_id=eq.${homeId}` }, () => void loadSensors())
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    const name = `presence_card_${homeId}`;
+    // evita colisão com canal antigo já subscrito
+    for (const c of supabase.getChannels()) {
+      if (c.topic === `realtime:${name}`) void supabase.removeChannel(c);
+    }
+    const channel = supabase.channel(name);
+    channel.on("postgres_changes", { event: "*", schema: "public", table: "presence_sensors", filter: `home_id=eq.${homeId}` }, () => void loadSensors());
+    channel.subscribe();
+    return () => { void supabase.removeChannel(channel); };
   }, [homeId, loadSensors, loadMembers]);
 
   const people = useMemo(() => {

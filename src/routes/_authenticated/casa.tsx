@@ -123,19 +123,20 @@ function useHomeState(homeId: string | null) {
       setReady(true);
     })();
 
-    const ch = supabase
-      .channel(`home_state_${homeId}`)
-      .on(
-        "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "home_states", filter: `home_id=eq.${homeId}` },
-        (payload) => {
-          const newState = (payload.new as { state: HomeState }).state;
-          if (newState?.rooms) {
-            setState({ ...newState, rooms: { ...defaultHome().rooms, ...newState.rooms } });
-          }
-        },
-      )
-      .subscribe();
+    const name = `home_state_${homeId}`;
+    for (const c of supabase.getChannels()) { if (c.topic === `realtime:${name}`) void supabase.removeChannel(c); }
+    const ch = supabase.channel(name);
+    ch.on(
+      "postgres_changes",
+      { event: "UPDATE", schema: "public", table: "home_states", filter: `home_id=eq.${homeId}` },
+      (payload) => {
+        const newState = (payload.new as { state: HomeState }).state;
+        if (newState?.rooms) {
+          setState({ ...newState, rooms: { ...defaultHome().rooms, ...newState.rooms } });
+        }
+      },
+    );
+    ch.subscribe();
 
     return () => {
       mounted = false;
@@ -166,8 +167,12 @@ function Dashboard() {
       setPresence(Object.fromEntries((data ?? []).map((r) => [r.room, r.occupied])));
     };
     void load();
-    const ch = supabase.channel(`presence3d_${hid}`).on("postgres_changes", { event: "UPDATE", schema: "public", table: "presence_sensors", filter: `home_id=eq.${hid}` }, () => void load()).subscribe();
-    return () => { supabase.removeChannel(ch); };
+    const name = `presence3d_${hid}`;
+    for (const c of supabase.getChannels()) { if (c.topic === `realtime:${name}`) void supabase.removeChannel(c); }
+    const ch = supabase.channel(name);
+    ch.on("postgres_changes", { event: "UPDATE", schema: "public", table: "presence_sensors", filter: `home_id=eq.${hid}` }, () => void load());
+    ch.subscribe();
+    return () => { void supabase.removeChannel(ch); };
   }, [homes.current?.id]);
   const canControl = homes.current?.role === "owner" || homes.current?.role === "member";
   const [now, setNow] = useState(new Date());
