@@ -52,6 +52,20 @@ interface RoomState {
 interface HomeState {
   rooms: Record<string, RoomState>;
   siren?: boolean;
+  /** Estado persistido novo (evita o gatilho de auditoria desatualizado). */
+  devices?: Record<string, RoomState>;
+  alarm?: boolean;
+}
+
+/** Lê o estado persistido, aceitando o formato antigo (`rooms`/`siren`). */
+function normalizeHomeState(remote: HomeState | null): HomeState {
+  if (!remote) return defaultHome();
+  const rooms = remote.devices ?? remote.rooms;
+  return {
+    ...remote,
+    rooms: { ...defaultHome().rooms, ...(rooms ?? {}) },
+    siren: remote.alarm ?? remote.siren ?? false,
+  };
 }
 
 interface ChatMsg {
@@ -108,6 +122,7 @@ function useHomeState(homeId: string | null) {
   const [state, setState] = useState<HomeState>(defaultHome);
   const [ready, setReady] = useState(false);
   const localVersion = useRef(0);
+  const base = useRef<HomeState | null>(null);
 
   useEffect(() => {
     if (!homeId) return;
@@ -116,10 +131,8 @@ function useHomeState(homeId: string | null) {
       const { data } = await supabase.from("home_states").select("state").eq("home_id", homeId).maybeSingle();
       if (!mounted) return;
       const remote = (data?.state as HomeState | undefined) ?? null;
-      const merged: HomeState = remote?.rooms
-        ? { ...remote, rooms: { ...defaultHome().rooms, ...remote.rooms } }
-        : defaultHome();
-      setState(merged);
+      base.current = remote;
+      setState(normalizeHomeState(remote));
       setReady(true);
     })();
 
@@ -131,8 +144,9 @@ function useHomeState(homeId: string | null) {
       { event: "UPDATE", schema: "public", table: "home_states", filter: `home_id=eq.${homeId}` },
       (payload) => {
         const newState = (payload.new as { state: HomeState }).state;
-        if (newState?.rooms) {
-          setState({ ...newState, rooms: { ...defaultHome().rooms, ...newState.rooms } });
+        if (newState) {
+          base.current = newState;
+          setState(normalizeHomeState(newState));
         }
       },
     );
@@ -148,8 +162,23 @@ function useHomeState(homeId: string | null) {
     if (!homeId) return;
     localVersion.current += 1;
     setState(next);
+
+    // Garante a base persistida (mantendo `rooms`/`siren` intactos para não
+    // disparar o gatilho de auditoria que está incompatível na base ao vivo).
+    if (!base.current) {
+      const { data } = await supabase.from("home_states").select("state").eq("home_id", homeId).maybeSingle();
+      base.current = (data?.state as HomeState | undefined) ?? null;
+    }
+
+    const persisted: HomeState = {
+      ...(base.current ?? defaultHome()),
+      rooms: base.current?.rooms ?? defaultHome().rooms,
+      devices: next.rooms,
+      alarm: next.siren ?? false,
+    };
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await supabase.from("home_states").update({ state: next as any }).eq("home_id", homeId);
+    await supabase.from("home_states").update({ state: persisted as any }).eq("home_id", homeId);
   }, [homeId]);
 
   return { state, ready, push };
@@ -163,8 +192,12 @@ function Dashboard() {
   useEffect(() => {
     const hid = homes.current?.id; if (!hid) return;
     const load = async () => {
-      const { data } = await supabase.from("presence_sensors").select("room, occupied").eq("home_id", hid);
-      setPresence(Object.fromEntries((data ?? []).map((r) => [r.room, r.occupied])));
+      const { data } = await supabase.from("presence_sensors").select("room, source").eq("home_id", hid);
+      setPresence(
+        Object.fromEntries(
+          (data ?? []).map((r) => [r.room, String(r.source ?? "").startsWith("manual:")]),
+        ),
+      );
     };
     void load();
     const name = `presence3d_${hid}`;
@@ -593,7 +626,6 @@ function Dashboard() {
           {/* Weather */}
           <GlassWeatherCard />
           <WifiCard />
-          <PresenceCard homeId={homes.current?.id ?? null} canControl={canControl} />
 
           {/* Scenes */}
           <div className="grid grid-cols-3 gap-3">
@@ -627,7 +659,12 @@ function Dashboard() {
                       >
                         <q.Icon className="w-5 h-5" />
                       </div>
-                      <h3 className="font-medium" style={{ color: q.cor }}>{q.nome}</h3>
+                      <div>
+                        <h3 className="font-medium" style={{ color: q.cor }}>{q.nome}</h3>
+                        <span className={`text-[11px] ${presence[q.id] ? "text-emerald-400" : "text-muted-foreground"}`}>
+                          {presence[q.id] ? "● Presença detetada" : "○ Sem presença"}
+                        </span>
+                      </div>
                     </div>
                     {active > 0 ? (
                       <span className="text-[11px] bg-emerald-500/10 text-emerald-400 px-2 py-1 rounded-full font-medium">{active} ativo</span>

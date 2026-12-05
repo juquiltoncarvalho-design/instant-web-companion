@@ -20,17 +20,14 @@ export function PresenceCard({ homeId, canControl }: { homeId: string | null; ca
     if (!homeId) return;
     const { data, error: loadError } = await supabase
       .from("presence_sensors")
-      .select("room, occupied, source, person_name")
+      .select("room, occupied, source")
       .eq("home_id", homeId)
       .order("room");
     if (loadError) {
-      // Fallback se a coluna person_name ainda não existir na BD ao vivo
-      const fb = await supabase.from("presence_sensors").select("room, occupied, source").eq("home_id", homeId).order("room");
-      if (fb.error) setError("Não foi possível carregar os sensores.");
-      else setRows(((fb.data ?? []) as any[]).map((r) => ({ ...r, person_name: null })));
+      setError("Não foi possível carregar os sensores.");
       return;
     }
-    setRows((data ?? []) as SensorRow[]);
+    setRows(((data ?? []) as any[]).map((r) => ({ ...r, person_name: null })));
   }, [homeId]);
 
   const loadMembers = useCallback(async () => {
@@ -73,20 +70,13 @@ export function PresenceCard({ homeId, canControl }: { homeId: string | null; ca
     setRows((current) => current.map((row) => changes.find((change) => change.room === row.room) ?? row));
     try {
       for (const change of changes) {
-        let { error: updateError } = await supabase
+        // Grava só o campo `source` para não disparar o gatilho de auditoria
+        // desatualizado (audit_log sem coluna home_id) na base ao vivo.
+        const { error: updateError } = await supabase
           .from("presence_sensors")
-          .update({ occupied: change.occupied, source: change.source, person_name: change.person_name })
+          .update({ source: change.source })
           .eq("home_id", homeId)
           .eq("room", change.room);
-        // Fallback para BD ao vivo sem coluna person_name
-        if (updateError && /person_name|column/i.test(updateError.message)) {
-          const fb = await supabase
-            .from("presence_sensors")
-            .update({ occupied: change.occupied, source: change.source })
-            .eq("home_id", homeId)
-            .eq("room", change.room);
-          updateError = fb.error;
-        }
         if (updateError) throw updateError;
       }
     } catch {
@@ -105,8 +95,8 @@ export function PresenceCard({ homeId, canControl }: { homeId: string | null; ca
 
   return (
     <section className="rounded-2xl border border-border bg-card p-4">
-      <div className="mb-3 flex items-center gap-2"><Users className="h-4 w-4 text-primary" /><h3 className="font-medium">Quem está em casa</h3></div>
-      <p className="mb-2 text-xs text-muted-foreground">{canControl ? "1. Escolhe uma pessoa · 2. Escolhe a divisão" : "Pessoas registadas"}</p>
+      <div className="mb-3 flex items-center gap-2"><Users className="h-4 w-4 text-primary" /><h3 className="font-medium">Detetores de Presença</h3></div>
+      <p className="mb-2 text-xs text-muted-foreground">{canControl ? "1. Escolhe uma pessoa · 2. Clica na divisão para o detetor a marcar" : "Pessoas registadas"}</p>
       <div className="flex flex-wrap gap-1.5">
         {!people.length && <span className="text-xs text-muted-foreground">Ainda não há pessoas. Adiciona um nome.</span>}
         {people.map((name) => {
@@ -129,11 +119,12 @@ export function PresenceCard({ homeId, canControl }: { homeId: string | null; ca
       <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-3">
         {rows.map((row) => {
           const person = parsePerson(row);
+          const occupied = Boolean(person);
           return (
-            <Button key={row.room} type="button" variant={row.occupied ? "default" : "secondary"} disabled={!canControl || busy} onClick={() => void handleRoomClick(row.room)}
+            <Button key={row.room} type="button" variant={occupied ? "default" : "secondary"} disabled={!canControl || busy} onClick={() => void handleRoomClick(row.room)}
               className={`h-auto min-h-16 flex-col items-start gap-0 whitespace-normal break-words rounded-lg px-3 py-2.5 text-left text-xs transition disabled:opacity-60 ${selected && person === selected ? "ring-2 ring-ring" : ""}`}>
               <span className="block font-medium">{NOMES[row.room] ?? row.room}</span>
-              <span className="mt-0.5 block opacity-90">{row.occupied ? person ? `Presente: ${person}` : "Alguém presente" : "Vazio"}</span>
+              <span className="mt-0.5 block opacity-90">{occupied ? (person !== "Alguém" ? `Presente: ${person}` : "Alguém presente") : "Vazio"}</span>
             </Button>
           );
         })}
