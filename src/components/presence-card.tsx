@@ -18,9 +18,19 @@ export function PresenceCard({ homeId, canControl }: { homeId: string | null; ca
 
   const loadSensors = useCallback(async () => {
     if (!homeId) return;
-    const { data, error: loadError } = await supabase.from("presence_sensors").select("room, occupied, source, person_name").eq("home_id", homeId).order("room");
-    if (loadError) setError("Não foi possível carregar os sensores.");
-    else setRows(data ?? []);
+    const { data, error: loadError } = await supabase
+      .from("presence_sensors")
+      .select("room, occupied, source, person_name")
+      .eq("home_id", homeId)
+      .order("room");
+    if (loadError) {
+      // Fallback se a coluna person_name ainda não existir na BD ao vivo
+      const fb = await supabase.from("presence_sensors").select("room, occupied, source").eq("home_id", homeId).order("room");
+      if (fb.error) setError("Não foi possível carregar os sensores.");
+      else setRows(((fb.data ?? []) as any[]).map((r) => ({ ...r, person_name: null })));
+      return;
+    }
+    setRows((data ?? []) as SensorRow[]);
   }, [homeId]);
 
   const loadMembers = useCallback(async () => {
@@ -58,9 +68,20 @@ export function PresenceCard({ homeId, canControl }: { homeId: string | null; ca
     setRows((current) => current.map((row) => changes.find((change) => change.room === row.room) ?? row));
     try {
       for (const change of changes) {
-        const { error: updateError } = await supabase.from("presence_sensors")
+        let { error: updateError } = await supabase
+          .from("presence_sensors")
           .update({ occupied: change.occupied, source: change.source, person_name: change.person_name })
-          .eq("home_id", homeId).eq("room", change.room);
+          .eq("home_id", homeId)
+          .eq("room", change.room);
+        // Fallback para BD ao vivo sem coluna person_name
+        if (updateError && /person_name|column/i.test(updateError.message)) {
+          const fb = await supabase
+            .from("presence_sensors")
+            .update({ occupied: change.occupied, source: change.source })
+            .eq("home_id", homeId)
+            .eq("room", change.room);
+          updateError = fb.error;
+        }
         if (updateError) throw updateError;
       }
     } catch {
