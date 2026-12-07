@@ -58,7 +58,7 @@ function Furniture({ id, rect, tvOn, onTV }: { id: string; rect: Rect; tvOn: boo
 }
 
 function RoomMesh({ q, room, selected, occupied, onSelect, onLight, onWindow, onTV }: {
-  q: Quarto3D; room: Room3D; selected: boolean; occupied: boolean; onSelect: () => void; onLight: () => void; onWindow: () => void; onTV: () => void;
+  q: Quarto3D; room: Room3D; selected: boolean; occupied: string | null | boolean; onSelect: () => void; onLight: () => void; onWindow: () => void; onTV: () => void;
 }) {
   const r = r3(q.id); const w = r.x1 - r.x0, d = r.z1 - r.z0; const cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2; const t = 0.1;
   const outerZ = r.z0 <= -D / 2 + 0.01 ? r.z0 : r.z1 >= D / 2 - 0.01 ? r.z1 : null;
@@ -96,7 +96,7 @@ function RoomMesh({ q, room, selected, occupied, onSelect, onLight, onWindow, on
       )}
       <Html center position={[cx, H + 0.8, cz]} zIndexRange={[10, 0]}>
         <div className="pointer-events-none flex items-center gap-1 whitespace-nowrap rounded-full border border-border bg-background/90 px-2 py-0.5 text-[10px] font-semibold text-foreground">
-          <span className="h-1.5 w-1.5 rounded-full" style={{ background: q.cor }} />{q.nome}{occupied && " · Movimento"}
+          <span className="h-1.5 w-1.5 rounded-full" style={{ background: q.cor }} />{q.nome}{occupied ? ` Â· ${typeof occupied === 'string' ? occupied : 'PresenÃ§a'}` : ''}
         </div>
       </Html>
     </group>
@@ -140,7 +140,7 @@ function DeviceCard({ on, Icon, title, sub, cor, onClick, right }: { on: boolean
 }
 
 export default function House3D({ quartos, rooms, presence, selected, onSelect, onToggleLight, onToggleWindow, onToggleTV, onScene, onAllOff, onBack, sirenOn, onSiren }: {
-  quartos: readonly Quarto3D[]; rooms: Record<string, Room3D>; presence: Record<string, boolean>; selected: string;
+  quartos: readonly Quarto3D[]; rooms: Record<string, Room3D>; presence: Record<string, string | null>; selected: string;
   onSelect: (id: string) => void; onToggleLight: (id: string) => void; onToggleWindow: (id: string) => void; onToggleTV: (id: string) => void;
   onScene: (s: Scene3D) => void; onAllOff: () => void; onBack: () => void; sirenOn: boolean; onSiren: () => void;
 }) {
@@ -157,7 +157,7 @@ export default function House3D({ quartos, rooms, presence, selected, onSelect, 
       <div className="relative col-span-12 lg:col-span-8 min-h-[340px] lg:min-h-[520px]">
         <div className="absolute left-4 top-4 z-10">
           <h2 className="text-2xl font-semibold">A minha casa</h2>
-          <p className="text-sm text-muted-foreground"><span className="text-primary">●</span> {lightsOn} de {quartos.length} luzes acesas · {winOpen} janelas abertas</p>
+          <p className="text-sm text-muted-foreground"><span className="text-primary">â—</span> {lightsOn} de {quartos.length} luzes acesas Â· {winOpen} janelas abertas</p>
         </div>
         <div className="absolute right-4 top-4 z-10 flex gap-2">
           <button onClick={onBack} className="rounded-full border border-border bg-background/80 px-3 py-1.5 text-xs font-semibold">Ver em 2D</button>
@@ -180,7 +180,7 @@ export default function House3D({ quartos, rooms, presence, selected, onSelect, 
             <OrbitControls maxPolarAngle={Math.PI / 2.2} minDistance={6} maxDistance={22} enableDamping />
           </Canvas>
         </div>
-        <p className="absolute bottom-3 left-0 right-0 z-10 text-center text-xs text-muted-foreground">Arrasta para rodar · roda para aproximar · clica nas luzes, janelas e TVs</p>
+        <p className="absolute bottom-3 left-0 right-0 z-10 text-center text-xs text-muted-foreground">Arrasta para rodar Â· roda para aproximar Â· clica nas luzes, janelas e TVs</p>
       </div>
 
       <aside className="col-span-12 lg:col-span-4 flex max-h-[720px] flex-col gap-4 overflow-y-auto border-l border-border bg-[oklch(0.17_0.03_275)] p-4">
@@ -212,10 +212,10 @@ export default function House3D({ quartos, rooms, presence, selected, onSelect, 
             <div key={q.id} className="flex flex-col gap-2">
               <h4 className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">{q.nome}</h4>
               <div className="grid grid-cols-2 gap-2">
-                <DeviceCard on={r.light} Icon={Lightbulb} title={`Luz — ${q.nome}`} sub={r.light ? "Ligada" : "Desligada"} cor="oklch(0.85 0.17 85)" onClick={() => onToggleLight(q.id)} />
+                <DeviceCard on={r.light} Icon={Lightbulb} title={`Luz â€” ${q.nome}`} sub={r.light ? "Ligada" : "Desligada"} cor="oklch(0.85 0.17 85)" onClick={() => onToggleLight(q.id)} />
                 <DeviceCard on={r.window} Icon={r.window ? AppWindow : PanelTopClose} title="Janela" sub={r.window ? "Aberta" : "Fechada"} cor="oklch(0.8 0.12 200)" onClick={() => onToggleWindow(q.id)} />
-                {q.tv && <DeviceCard on={r.tv.on} Icon={Tv} title="Televisão" sub={r.tv.on ? "Ligada" : "Desligada"} cor="oklch(0.7 0.2 0)" onClick={() => onToggleTV(q.id)} />}
-                <DeviceCard on={!!presence[q.id]} Icon={Users} title="Presença" sub={q.nome} cor="oklch(0.78 0.17 145)" onClick={() => onSelect(q.id)} right={presence[q.id] ? "Movimento" : "Vazio"} />
+                {q.tv && <DeviceCard on={r.tv.on} Icon={Tv} title="TelevisÃ£o" sub={r.tv.on ? "Ligada" : "Desligada"} cor="oklch(0.7 0.2 0)" onClick={() => onToggleTV(q.id)} />}
+                <DeviceCard on={!!presence[q.id]} Icon={Users} title="PresenÃ§a" sub={q.nome} cor="oklch(0.78 0.17 145)" onClick={() => onSelect(q.id)} right={presence[q.id] ? "Movimento" : "Vazio"} />
               </div>
             </div>
           );

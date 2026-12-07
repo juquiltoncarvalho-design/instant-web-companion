@@ -1,5 +1,5 @@
 import planta from "@/assets/planta.jpg";
-import { Lightbulb, AppWindow, PanelTopClose, Tv, ChevronRight, Home } from "lucide-react";
+import { Lightbulb, AppWindow, PanelTopClose, Tv, ChevronRight, Home, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { lazy, Suspense, useEffect, useState, type ComponentType } from "react";
 import type { Scene3D } from "@/components/house-3d";
@@ -55,7 +55,7 @@ export function FloorPlan({
   onSiren?: () => void;
   onToggleTV?: (id: string) => void;
   onScene?: (s: Scene3D) => void;
-  presence?: Record<string, boolean>;
+  presence?: Record<string, string | null>;
   quartos: readonly Quarto[];
   rooms: Record<string, Room>;
   selected: string;
@@ -76,7 +76,7 @@ export function FloorPlan({
   const geral = [
     { k: "light" as const, label: "Luzes", Icon: Lightbulb },
     { k: "window" as const, label: "Janelas", Icon: AppWindow },
-    { k: "tv" as const, label: "Televisões", Icon: Tv },
+    { k: "tv" as const, label: "TelevisÃµes", Icon: Tv },
   ];
 
   if (mode === "3d" && mounted) {
@@ -139,24 +139,32 @@ export function FloorPlan({
             const p = POS[q.id];
             const on = rooms[q.id]?.light;
             if (!p) return null;
+            const person = presence?.[q.id];
             return (
               <button
                 key={q.id}
                 onClick={() => { onToggleLight(q.id); onSelect(q.id); }}
-                title={`Luz - ${q.nome}`}
+                title={person ? `${q.nome} â€” Presente: ${person}` : `Luz - ${q.nome}`}
                 className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full transition"
                 style={{ left: `${p.x}%`, top: `${p.y}%` }}
               >
-                <span
-                  className="block h-9 w-9 rounded-full border-2 flex items-center justify-center"
-                  style={{
-                    borderColor: q.cor,
-                    background: on ? q.cor : "var(--background)",
-                    boxShadow: on ? `0 0 28px 10px ${q.cor}` : "none",
-                    opacity: on ? 1 : 0.85,
-                  }}
-                >
-                  <Lightbulb className="h-4 w-4" />
+                <span className="relative block">
+                  <span
+                    className="block h-9 w-9 rounded-full border-2 flex items-center justify-center"
+                    style={{
+                      borderColor: q.cor,
+                      background: on ? q.cor : "var(--background)",
+                      boxShadow: on ? `0 0 28px 10px ${q.cor}` : "none",
+                      opacity: on ? 1 : 0.85,
+                    }}
+                  >
+                    <Lightbulb className="h-4 w-4" />
+                  </span>
+                  {person && (
+                    <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-500 px-1 text-[8px] font-bold text-white" title={`Presente: ${person}`}>
+                      â—
+                    </span>
+                  )}
                 </span>
               </button>
             );
@@ -166,7 +174,7 @@ export function FloorPlan({
 
       <aside className="col-span-12 lg:col-span-3 flex flex-col gap-4">
         <div className="rounded-lg border border-border bg-card/60 p-4">
-          <h3 className="font-medium">Janela — {quartos.find((q) => q.id === selected)?.nome}</h3>
+          <h3 className="font-medium">Janela â€” {quartos.find((q) => q.id === selected)?.nome}</h3>
           <p role="status" className="my-3 text-sm text-muted-foreground">{rooms[selected]?.window ? "Janela aberta" : "Janela fechada"}</p>
           <div className="grid grid-cols-2 gap-2">
             <Button variant={rooms[selected]?.window ? "outline" : "default"} onClick={() => onSetDoor(selected, true)} disabled={rooms[selected]?.window}>
@@ -176,6 +184,13 @@ export function FloorPlan({
               <PanelTopClose /> Fechar
             </Button>
           </div>
+        </div>
+        <div className="rounded-lg border border-border bg-card/60 p-4">
+          <div className="flex items-center gap-2 font-medium"><Users className="h-4 w-4 text-primary" /> Detetor de presenÃ§a</div>
+          <p className="my-3 text-sm text-muted-foreground">
+            {presence?.[selected] ? <>Presente: <span className="font-medium text-foreground">{presence[selected]}</span></> : "Sem presenÃ§a nesta divisÃ£o"}
+          </p>
+          <p className="text-xs text-muted-foreground">Usa o cartÃ£o â€œDetetores de PresenÃ§aâ€ para escolher a pessoa e marcar a divisÃ£o.</p>
         </div>
         <div className="rounded-2xl border border-border bg-card/60 p-4">
           <h3 className="mb-3 font-medium">Controlo Geral</h3>
@@ -202,7 +217,7 @@ export function FloorPlan({
           </div>
         </div>
         <div className="rounded-2xl border border-border bg-card/60 p-4">
-          <h3 className="mb-3 font-medium">Controlo por Divisão</h3>
+          <h3 className="mb-3 font-medium">Controlo por DivisÃ£o</h3>
           <div className="grid grid-cols-2 gap-2">
             {quartos.map((q) => (
               <button

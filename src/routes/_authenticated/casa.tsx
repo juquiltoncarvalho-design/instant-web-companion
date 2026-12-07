@@ -57,7 +57,7 @@ interface HomeState {
   alarm?: boolean;
 }
 
-/** Lê o estado persistido, aceitando o formato antigo (`rooms`/`siren`). */
+/** LÃª o estado persistido, aceitando o formato antigo (`rooms`/`siren`). */
 function normalizeHomeState(remote: HomeState | null): HomeState {
   if (!remote) return defaultHome();
   const rooms = remote.devices ?? remote.rooms;
@@ -163,8 +163,8 @@ function useHomeState(homeId: string | null) {
     localVersion.current += 1;
     setState(next);
 
-    // Garante a base persistida (mantendo `rooms`/`siren` intactos para não
-    // disparar o gatilho de auditoria que está incompatível na base ao vivo).
+    // Garante a base persistida (mantendo `rooms`/`siren` intactos para nÃ£o
+    // disparar o gatilho de auditoria que estÃ¡ incompatÃ­vel na base ao vivo).
     if (!base.current) {
       const { data } = await supabase.from("home_states").select("state").eq("home_id", homeId).maybeSingle();
       base.current = (data?.state as HomeState | undefined) ?? null;
@@ -188,14 +188,18 @@ function useHomeState(homeId: string | null) {
 function Dashboard() {
   const homes = useHomes();
   const { state, push } = useHomeState(homes.current?.id ?? null);
-  const [presence, setPresence] = useState<Record<string, boolean>>({});
+  const [presence, setPresence] = useState<Record<string, string | null>>({});
   useEffect(() => {
     const hid = homes.current?.id; if (!hid) return;
     const load = async () => {
       const { data } = await supabase.from("presence_sensors").select("room, source").eq("home_id", hid);
       setPresence(
         Object.fromEntries(
-          (data ?? []).map((r) => [r.room, String(r.source ?? "").startsWith("manual:")]),
+          (data ?? []).map((r) => {
+            const src = String(r.source ?? "");
+            const name = src.startsWith("manual:") ? src.slice("manual:".length).trim() || null : null;
+            return [r.room, name];
+          }),
         ),
       );
     };
@@ -213,7 +217,7 @@ function Dashboard() {
     {
       id: "welcome",
       role: "assistant",
-      content: "Olá! Sou a Ana, a assistente da tua casa inteligente. Diz-me, por exemplo: \"Ana, acende a luz da sala\", \"modo noite\", \"inicia o Pomodoro\" ou \"sirene de emergência\".",
+      content: "OlÃ¡! Sou a Ana, a assistente da tua casa inteligente. Diz-me, por exemplo: \"Ana, acende a luz da sala\", \"modo noite\", \"inicia o Pomodoro\" ou \"sirene de emergÃªncia\".",
       ts: Date.now(),
     },
   ]);
@@ -232,9 +236,9 @@ function Dashboard() {
     if (!sirenRef.current) sirenRef.current = new EmergencySiren();
     if (on) {
       sirenRef.current.start();
-      // Emergência: abre todas as janelas da casa
+      // EmergÃªncia: abre todas as janelas da casa
       openAllWindowsRef.current();
-      // Liga automaticamente para o número de emergência (Portugal)
+      // Liga automaticamente para o nÃºmero de emergÃªncia (Portugal)
       setTimeout(() => {
         window.location.href = "tel:+351923346087";
       }, 300);
@@ -268,7 +272,7 @@ function Dashboard() {
     const rooms: HomeState["rooms"] = {};
     for (const [id, r] of Object.entries(state.rooms)) rooms[id] = { ...r, window: true };
     void push({ ...state, rooms, siren: true });
-    logActivity("🚨 Emergência: todas as janelas foram abertas", "window");
+    logActivity("ðŸš¨ EmergÃªncia: todas as janelas foram abertas", "window");
   };
 
   const toggleLight = (roomId: string) => {
@@ -292,7 +296,7 @@ function Dashboard() {
   const setDoorAuto = (roomId: string, auto: boolean) => {
     updateRoom(roomId, (r) => ({ ...r, doorAuto: auto }));
     const room = QUARTOS.find((q) => q.id === roomId);
-    logActivity(`Janela em modo ${auto ? "automático" : "manual"} - ${room?.nome ?? roomId}`, "window");
+    logActivity(`Janela em modo ${auto ? "automÃ¡tico" : "manual"} - ${room?.nome ?? roomId}`, "window");
   };
   const toggleAC = (roomId: string) => {
     const cur = state.rooms[roomId] ?? defaultRoom();
@@ -350,7 +354,7 @@ function Dashboard() {
       next.rooms[q.id] = r;
     }
     void push(next);
-    logActivity(`Cena "${scene === "morning" ? "manhã" : scene === "night" ? "noite" : "sair de casa"}" aplicada`, "scene");
+    logActivity(`Cena "${scene === "morning" ? "manhÃ£" : scene === "night" ? "noite" : "sair de casa"}" aplicada`, "scene");
   };
 
   // ------------- AI -------------
@@ -402,7 +406,7 @@ function Dashboard() {
               const on = a.op === "on";
               setSiren(on);
               if (on) for (const id of Object.keys(next.rooms)) next.rooms[id] = { ...next.rooms[id], window: true };
-              logActivity(on ? "Sirene de emergência ATIVADA" : "Sirene de emergência desligada", "scene");
+              logActivity(on ? "Sirene de emergÃªncia ATIVADA" : "Sirene de emergÃªncia desligada", "scene");
               continue;
             }
             if (a.device === "pomodoro") {
@@ -436,7 +440,7 @@ function Dashboard() {
           await push(next);
         }
       } catch (err) {
-        setMessages((m) => [...m, { id: crypto.randomUUID(), role: "assistant", content: "Ups, não consegui responder agora.", ts: Date.now() }]);
+        setMessages((m) => [...m, { id: crypto.randomUUID(), role: "assistant", content: "Ups, nÃ£o consegui responder agora.", ts: Date.now() }]);
       } finally {
         setAiLoading(false);
       }
@@ -499,7 +503,7 @@ function Dashboard() {
       recRef.current = rec;
       setListening(true);
     } catch {
-      alert("Não foi possível aceder ao microfone.");
+      alert("NÃ£o foi possÃ­vel aceder ao microfone.");
       setListening(false);
     }
   };
@@ -545,13 +549,13 @@ function Dashboard() {
             <h1 className="text-3xl md:text-4xl font-light tracking-tight">
               Controlo da <span className="text-primary">casa</span>
             </h1>
-            <p className="mt-2 text-sm text-muted-foreground">{totalRoomsActive} {totalRoomsActive === 1 ? "divisão ativa" : "divisões ativas"}</p>
+            <p className="mt-2 text-sm text-muted-foreground">{totalRoomsActive} {totalRoomsActive === 1 ? "divisÃ£o ativa" : "divisÃµes ativas"}</p>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 md:gap-4">
             <button
               onClick={() => {
                 setSiren(true);
-                logActivity("🔥 Simulação de FOGO: sirene ativada e chamada para 923 346 087", "scene");
+                logActivity("ðŸ”¥ SimulaÃ§Ã£o de FOGO: sirene ativada e chamada para 923 346 087", "scene");
               }}
               title="Simular fogo"
               className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground text-sm transition"
@@ -564,9 +568,9 @@ function Dashboard() {
                 const next = !sirenOn;
                 if (!next && !(await confirmCritical("Desligar a sirene"))) return;
                 setSiren(next);
-                logActivity(next ? "Sirene de emergência ATIVADA" : "Sirene de emergência desligada", "scene");
+                logActivity(next ? "Sirene de emergÃªncia ATIVADA" : "Sirene de emergÃªncia desligada", "scene");
               }}
-              title="Sirene de emergência"
+              title="Sirene de emergÃªncia"
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-full border text-sm transition ${
                 sirenOn
                   ? "border-destructive bg-destructive text-destructive-foreground animate-pulse"
@@ -617,7 +621,7 @@ function Dashboard() {
               }),
             );
             void push({ ...state, rooms });
-            logActivity(k === "window" ? `Janelas ${on ? "abertas" : "fechadas"} em toda a casa` : `${k === "light" ? "Luzes" : k === "ac" ? "Ar condicionado" : "Televisões"} ${on ? "ligados" : "desligados"} em toda a casa`, k);
+            logActivity(k === "window" ? `Janelas ${on ? "abertas" : "fechadas"} em toda a casa` : `${k === "light" ? "Luzes" : k === "ac" ? "Ar condicionado" : "TelevisÃµes"} ${on ? "ligados" : "desligados"} em toda a casa`, k);
           }}
         />
 
@@ -633,6 +637,8 @@ function Dashboard() {
             <SceneButton icon={Moon} label="Modo noite" onClick={() => applyScene("night")} />
             <SceneButton icon={LogOut} label="Sair de casa" onClick={() => applyScene("leaving")} />
           </div>
+
+          <PresenceCard key={homes.current?.id ?? "no-home"} homeId={homes.current?.id ?? null} canControl={canControl} />
 
           {/* Rooms grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
@@ -662,7 +668,7 @@ function Dashboard() {
                       <div>
                         <h3 className="font-medium" style={{ color: q.cor }}>{q.nome}</h3>
                         <span className={`text-[11px] ${presence[q.id] ? "text-emerald-400" : "text-muted-foreground"}`}>
-                          {presence[q.id] ? "● Presença detetada" : "○ Sem presença"}
+                          {presence[q.id] ? `â— Presente: ${presence[q.id]}` : "â—‹ Sem presenÃ§a"}
                         </span>
                       </div>
                     </div>
@@ -675,7 +681,7 @@ function Dashboard() {
                   <div className="grid grid-cols-2 gap-2">
                     <TileButton active={r.light} icon={Lightbulb} label="Luz" onClick={(e) => { e.stopPropagation(); toggleLight(q.id); }} />
                     <TileButton active={r.window} icon={AppWindow} label={r.window ? "Fechar janela" : "Abrir janela"} onClick={(e) => { e.stopPropagation(); toggleWindow(q.id); }} />
-                    <TileButton active={r.ac.on} icon={Snowflake} label={r.ac.on ? `AC ${r.ac.temp}°` : "AC"} onClick={(e) => { e.stopPropagation(); toggleAC(q.id); }} />
+                    <TileButton active={r.ac.on} icon={Snowflake} label={r.ac.on ? `AC ${r.ac.temp}Â°` : "AC"} onClick={(e) => { e.stopPropagation(); toggleAC(q.id); }} />
                     {q.tv && <TileButton active={r.tv.on} icon={Tv} label={r.tv.on ? CANAIS_TV[r.tv.channel - 1] : "TV"} onClick={(e) => { e.stopPropagation(); toggleTV(q.id); }} />}
                   </div>
                 </div>
@@ -688,7 +694,7 @@ function Dashboard() {
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">
                 <selMeta.Icon className="w-5 h-5 text-primary" />
-                <h3 className="font-medium">Controlo detalhado — {selMeta.nome}</h3>
+                <h3 className="font-medium">Controlo detalhado â€” {selMeta.nome}</h3>
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -710,12 +716,12 @@ function Dashboard() {
                     onClick={() => setDoorAuto(selectedRoom, true)}
                     className={`text-xs px-3 py-1.5 rounded-full font-medium ${(roomSel.doorAuto ?? true) ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-accent"}`}
                   >
-                    Automático
+                    AutomÃ¡tico
                   </button>
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {(roomSel.doorAuto ?? true)
-                    ? "Modo automático: a janela fecha-se sozinha aos 30 segundos, e as cenas e a Ana abrem e fecham por ti."
+                    ? "Modo automÃ¡tico: a janela fecha-se sozinha aos 30 segundos, e as cenas e a Ana abrem e fecham por ti."
                     : "Modo manual: abres e fechas tu, a janela fica como a deixares."}
                 </p>
               </div>
@@ -727,15 +733,15 @@ function Dashboard() {
                 </div>
                 <div className="flex items-center justify-center gap-3">
                   <button onClick={() => setACTemp(selectedRoom, -1)} className="w-9 h-9 rounded-lg bg-muted hover:bg-accent flex items-center justify-center"><ChevronDown className="w-4 h-4" /></button>
-                  <div className="text-2xl font-light tabular-nums w-16 text-center">{roomSel.ac.temp}°</div>
+                  <div className="text-2xl font-light tabular-nums w-16 text-center">{roomSel.ac.temp}Â°</div>
                   <button onClick={() => setACTemp(selectedRoom, 1)} className="w-9 h-9 rounded-lg bg-muted hover:bg-accent flex items-center justify-center"><ChevronUp className="w-4 h-4" /></button>
                 </div>
-                <p className="mt-3 text-xs text-muted-foreground text-center">{roomSel.ac.on ? "A climatizar a divisão" : "Desligado"}</p>
+                <p className="mt-3 text-xs text-muted-foreground text-center">{roomSel.ac.on ? "A climatizar a divisÃ£o" : "Desligado"}</p>
               </div>
               {/* TV */}
               {selMeta.tv && <div className="rounded-2xl bg-muted/40 border border-border p-4">
                 <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground"><Tv className="w-4 h-4" /> Televisão</div>
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground"><Tv className="w-4 h-4" /> TelevisÃ£o</div>
                   <button onClick={() => toggleTV(selectedRoom)} className={`text-xs px-2 py-1 rounded-full ${roomSel.tv.on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{roomSel.tv.on ? "Ligada" : "Desligada"}</button>
                 </div>
                 <div className="text-center text-sm font-medium mb-3">{CANAIS_TV[roomSel.tv.channel - 1]}</div>
@@ -743,7 +749,7 @@ function Dashboard() {
                   <button onClick={() => changeChannel(selectedRoom, -1)} className="w-9 h-9 rounded-lg bg-muted hover:bg-accent flex items-center justify-center text-xs">CH-</button>
                   <button onClick={() => changeChannel(selectedRoom, 1)} className="w-9 h-9 rounded-lg bg-muted hover:bg-accent flex items-center justify-center text-xs">CH+</button>
                   <button onClick={() => changeVolume(selectedRoom, -5)} className="w-9 h-9 rounded-lg bg-muted hover:bg-accent flex items-center justify-center"><Volume2 className="w-4 h-4 opacity-50" /></button>
-                  <div className="text-xs tabular-nums w-8 text-center">{roomSel.tv.mute ? "—" : roomSel.tv.volume}</div>
+                  <div className="text-xs tabular-nums w-8 text-center">{roomSel.tv.mute ? "â€”" : roomSel.tv.volume}</div>
                   <button onClick={() => changeVolume(selectedRoom, 5)} className="w-9 h-9 rounded-lg bg-muted hover:bg-accent flex items-center justify-center"><Volume2 className="w-4 h-4" /></button>
                   <button onClick={() => toggleMute(selectedRoom)} className={`w-9 h-9 rounded-lg flex items-center justify-center ${roomSel.tv.mute ? "bg-destructive/20 text-destructive" : "bg-muted hover:bg-accent"}`}>{roomSel.tv.mute ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}</button>
                 </div>
@@ -754,13 +760,12 @@ function Dashboard() {
 
         {/* Right column: AI + Activity */}
         <div className="col-span-12 lg:col-span-4 flex flex-col gap-4 md:gap-6">
-          <PresenceCard key={homes.current?.id ?? "no-home"} homeId={homes.current?.id ?? null} canControl={canControl} />
           {/* AI Assistant */}
           <div className="rounded-3xl bg-card border border-border p-5 flex flex-col min-h-[420px]">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <div className={`w-2 h-2 rounded-full ${aiLoading ? "bg-amber-400 animate-pulse" : "bg-emerald-400"}`} />
-                <h3 className="font-medium">Ana — Assistente de Voz</h3>
+                <h3 className="font-medium">Ana â€” Assistente de Voz</h3>
               </div>
               <div className="flex items-center gap-1 text-xs text-muted-foreground"><Wifi className="w-3 h-3" /> Tempo real</div>
             </div>
@@ -878,10 +883,10 @@ function SceneButton({ icon: Icon, label, onClick }: { icon: any; label: string;
 export const Route = createFileRoute("/_authenticated/casa")({
   head: () => ({
     meta: [
-      { title: "Ana — Casa Inteligente" },
-      { name: "description", content: "Dashboard de casa inteligente com a assistente de voz Ana, sincronização em tempo real, clima, sirene de emergência e Pomodoro IoT." },
-      { property: "og:title", content: "Ana — Casa Inteligente" },
-      { property: "og:description", content: "Controla as janelas, as luzes e as televisões da tua casa com a Ana." },
+      { title: "Ana â€” Casa Inteligente" },
+      { name: "description", content: "Dashboard de casa inteligente com a assistente de voz Ana, sincronizaÃ§Ã£o em tempo real, clima, sirene de emergÃªncia e Pomodoro IoT." },
+      { property: "og:title", content: "Ana â€” Casa Inteligente" },
+      { property: "og:description", content: "Controla as janelas, as luzes e as televisÃµes da tua casa com a Ana." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
