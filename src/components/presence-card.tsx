@@ -88,7 +88,7 @@ export function PresenceCard({ homeId, canControl }: { homeId: string | null; ca
             <Button key={row.room} type="button" variant={on ? "default" : "secondary"} disabled={!canControl || busy} onClick={() => void handleRoomClick(row.room)}
               className={`h-auto min-h-16 flex-col items-start gap-0 whitespace-normal break-words rounded-lg px-3 py-2.5 text-left text-xs transition disabled:opacity-60 ${on ? "bg-emerald-600 hover:bg-emerald-600/90 text-white" : ""}`}>
               <span className="block font-medium">{NOMES[row.room] ?? row.room}</span>
-              <span className="mt-0.5 block opacity-90">{on ? "â— Movimento detetado" : "â—‹ Sem movimento"}</span>
+              <span className="mt-0.5 block opacity-90">{on ? "* Movimento detetado" : "o Sem movimento"}</span>
             </Button>
           );
         })}
