@@ -161,7 +161,7 @@ export function FloorPlan({
                     <Lightbulb className="h-4 w-4" />
                   </span>
                   {person && (
-                    <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-500 px-1 text-[8px] font-bold text-white" title={`Movimento detetado`}>
+                    <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-500 px-1 text-[8px] font-bold text-white" title="Movimento detetado">
                       â—
                     </span>
                   )}
