@@ -667,9 +667,6 @@ function Dashboard() {
                       </div>
                       <div>
                         <h3 className="font-medium" style={{ color: q.cor }}>{q.nome}</h3>
-                        <span className={`text-[11px] ${presence[q.id] ? "text-emerald-400" : "text-muted-foreground"}`}>
-                          {presence[q.id] ? "* Movimento detetado" : "o Sem movimento"}
-                        </span>
                       </div>
                     </div>
                     {active > 0 ? (

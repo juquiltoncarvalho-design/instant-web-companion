@@ -172,70 +172,13 @@ export function FloorPlan({
         </div>
       </div>
 
-      <aside className="col-span-12 lg:col-span-3 flex flex-col gap-4">
-        <div className="rounded-lg border border-border bg-card/60 p-4">
-          <h3 className="font-medium">Janela â€” {quartos.find((q) => q.id === selected)?.nome}</h3>
-          <p role="status" className="my-3 text-sm text-muted-foreground">{rooms[selected]?.window ? "Janela aberta" : "Janela fechada"}</p>
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant={rooms[selected]?.window ? "outline" : "default"} onClick={() => onSetDoor(selected, true)} disabled={rooms[selected]?.window}>
-              <AppWindow /> Abrir
-            </Button>
-            <Button variant={rooms[selected]?.window ? "default" : "outline"} onClick={() => onSetDoor(selected, false)} disabled={!rooms[selected]?.window}>
-              <PanelTopClose /> Fechar
-            </Button>
+      <aside className="flex min-w-0 rounded-xl border border-border bg-muted/30 p-4">
+          <div className="w-full">
+          <p className="text-xs text-muted-foreground">DivisÃ£o selecionada</p>
+          <h4 className="mt-1 text-lg font-semibold break-words">{QUARTOS.find((q) => q.id === selected)?.nome}</h4>
+          <p className="my-3 text-sm text-muted-foreground">Usa o cartÃ£o <strong>Detetores de PresenÃ§a</strong> para ver ou alterar o sensor de movimento.</p>
           </div>
-        </div>
-        <div className="rounded-lg border border-border bg-card/60 p-4">
-          <div className="flex items-center gap-2 font-medium"><Users className="h-4 w-4 text-primary" /> Detetor de presenÃ§a</div>
-          <p className="my-3 text-sm text-muted-foreground">
-            {presence?.[selected] ? <span className="font-medium text-emerald-400">â— Movimento detetado</span> : "Sem movimento nesta divisÃ£o"}
-          </p>
-          <p className="text-xs text-muted-foreground">Clica no cartÃ£o â€œDetetores de PresenÃ§aâ€ abaixo para ligar/desligar o sensor desta divisÃ£o.</p>
-        </div>
-        <div className="rounded-2xl border border-border bg-card/60 p-4">
-          <h3 className="mb-3 font-medium">Controlo Geral</h3>
-          <div className="flex flex-col gap-3">
-            {geral.map(({ k, label, Icon }) => {
-              const on = all(k);
-              return (
-                <div key={k} className="flex items-center gap-3">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent">
-                    <Icon className="h-4 w-4" />
-                  </span>
-                  <span className="flex-1 text-sm">{label}</span>
-                  <button
-                    onClick={() => onSetAll(k, !on)}
-                    className={`w-16 rounded-full px-2 py-1 text-xs font-bold transition ${
-                      on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-                    }`}
-                  >
-                    {on ? "ON" : "OFF"}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-        <div className="rounded-2xl border border-border bg-card/60 p-4">
-          <h3 className="mb-3 font-medium">Controlo por DivisÃ£o</h3>
-          <div className="grid grid-cols-2 gap-2">
-            {quartos.map((q) => (
-              <button
-                key={q.id}
-                onClick={() => {
-                  onSelect(q.id);
-                  document.getElementById("divisoes")?.scrollIntoView({ behavior: "smooth" });
-                }}
-                className="flex items-center gap-2 rounded-xl border border-border px-2 py-2 text-xs hover:bg-accent"
-              >
-                <span style={{ color: q.cor }}><q.Icon className="h-4 w-4" /></span>
-                <span className="flex-1 text-left truncate">{q.nome}</span>
-                <ChevronRight className="h-3 w-3" />
-              </button>
-            ))}
-          </div>
-        </div>
-      </aside>
+        </aside>
     </section>
   );
 }
