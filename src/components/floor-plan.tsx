@@ -144,7 +144,7 @@ export function FloorPlan({
               <button
                 key={q.id}
                 onClick={() => { onToggleLight(q.id); onSelect(q.id); }}
-                title={person ? `${q.nome} â€” Presente: ${person}` : `Luz - ${q.nome}`}
+                title={person ? `${q.nome} â€” Movimento detetado` : `Luz - ${q.nome}`}
                 className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full transition"
                 style={{ left: `${p.x}%`, top: `${p.y}%` }}
               >
@@ -161,7 +161,7 @@ export function FloorPlan({
                     <Lightbulb className="h-4 w-4" />
                   </span>
                   {person && (
-                    <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-500 px-1 text-[8px] font-bold text-white" title={`Presente: ${person}`}>
+                    <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-500 px-1 text-[8px] font-bold text-white" title={`Movimento detetado`}>
                       â—
                     </span>
                   )}
@@ -188,9 +188,9 @@ export function FloorPlan({
         <div className="rounded-lg border border-border bg-card/60 p-4">
           <div className="flex items-center gap-2 font-medium"><Users className="h-4 w-4 text-primary" /> Detetor de presenÃ§a</div>
           <p className="my-3 text-sm text-muted-foreground">
-            {presence?.[selected] ? <>Presente: <span className="font-medium text-foreground">{presence[selected]}</span></> : "Sem presenÃ§a nesta divisÃ£o"}
+            {presence?.[selected] ? <span className="font-medium text-emerald-400">â— Movimento detetado</span> : "Sem movimento nesta divisÃ£o"}
           </p>
-          <p className="text-xs text-muted-foreground">Usa o cartÃ£o â€œDetetores de PresenÃ§aâ€ para escolher a pessoa e marcar a divisÃ£o.</p>
+          <p className="text-xs text-muted-foreground">Clica no cartÃ£o â€œDetetores de PresenÃ§aâ€ abaixo para ligar/desligar o sensor desta divisÃ£o.</p>
         </div>
         <div className="rounded-2xl border border-border bg-card/60 p-4">
           <h3 className="mb-3 font-medium">Controlo Geral</h3>

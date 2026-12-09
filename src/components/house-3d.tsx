@@ -96,7 +96,7 @@ function RoomMesh({ q, room, selected, occupied, onSelect, onLight, onWindow, on
       )}
       <Html center position={[cx, H + 0.8, cz]} zIndexRange={[10, 0]}>
         <div className="pointer-events-none flex items-center gap-1 whitespace-nowrap rounded-full border border-border bg-background/90 px-2 py-0.5 text-[10px] font-semibold text-foreground">
-          <span className="h-1.5 w-1.5 rounded-full" style={{ background: q.cor }} />{q.nome}{occupied ? ` Â· ${typeof occupied === 'string' ? occupied : 'PresenÃ§a'}` : ''}
+          <span className="h-1.5 w-1.5 rounded-full" style={{ background: q.cor }} />{q.nome}{occupied ? ' Â· Movimento' : ''}
         </div>
       </Html>
     </group>
