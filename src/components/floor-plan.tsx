@@ -198,24 +198,32 @@ export function FloorPlan({
 
       <aside className="col-span-12 lg:col-span-3 flex min-w-0 rounded-xl border border-border bg-muted/30 p-4">
         <div className="w-full">
-          <p className="text-xs text-muted-foreground">DivisÃ£o selecionada</p>
-          <h4 className="mt-1 text-lg font-semibold break-words">{selecionado?.nome}</h4>
-          <div className={`my-3 rounded-lg px-3 py-2 text-sm ${detetadoSelecionado ? "bg-emerald-500/15 text-emerald-400" : "bg-muted text-muted-foreground"}`}>
-            {detetadoSelecionado ? "Movimento detetado" : "Sem movimento"}
+          <p className="text-xs text-muted-foreground">PresenÃ§a por divisÃ£o</p>
+          <h4 className="mt-1 text-lg font-semibold break-words">Detetores da casa</h4>
+          <div className="mt-3 space-y-2">
+            {quartos.map((q) => {
+              const detetado = !!presence?.[q.id];
+              const isSelected = selected === q.id;
+              return (
+                <button
+                  key={q.id}
+                  type="button"
+                  onClick={() => { onSelect(q.id); if (canControlPresence) onTogglePresence?.(q.id); }}
+                  className={`flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-sm transition ${isSelected ? "border-primary/40 bg-accent" : "border-transparent hover:bg-accent/60"} ${canControlPresence ? "cursor-pointer" : "cursor-default"}`}
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <Radar className={`h-4 w-4 shrink-0 ${detetado ? "text-emerald-400" : "text-muted-foreground"}`} />
+                    <span className="truncate">{q.nome}</span>
+                  </span>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${detetado ? "bg-emerald-500/15 text-emerald-400" : "bg-muted text-muted-foreground"}`}>
+                    {detetado ? "Detetado" : "Sem movimento"}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-          {canControlPresence && (
-            <Button
-              type="button"
-              variant={detetadoSelecionado ? "default" : "secondary"}
-              className={`w-full justify-start gap-2 ${detetadoSelecionado ? "bg-emerald-600 hover:bg-emerald-600/90 text-white" : ""}`}
-              onClick={() => selected && onTogglePresence?.(selected)}
-            >
-              <Radar className="h-4 w-4" />
-              {detetadoSelecionado ? "Desativar sensor" : "Ativar sensor"}
-            </Button>
-          )}
           <p className="mt-3 text-xs text-muted-foreground">
-            TambÃ©m podes clicar no Ã­cone <Radar className="inline h-3 w-3" /> dentro da planta.
+            {canControlPresence ? "Clica numa divisÃ£o para ligar/desligar o sensor." : "Estado dos sensores por divisÃ£o."}
           </p>
         </div>
       </aside>
