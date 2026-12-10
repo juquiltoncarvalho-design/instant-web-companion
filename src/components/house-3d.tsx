@@ -2,7 +2,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { OrbitControls, Html, Environment, Lightformer, RoundedBox } from "@react-three/drei";
 import { useRef, useState, type ComponentType } from "react";
 import type { PointLight, Mesh } from "three";
-import { Lightbulb, AppWindow, Tv, Sun, Sofa, Clapperboard, Moon, LogOut, Power, PanelTopClose, Users, Siren, Radar } from "lucide-react";
+import { Lightbulb, AppWindow, Tv, Sun, Sofa, Clapperboard, Moon, LogOut, Power, PanelTopClose, Users, Siren, Radar, UserRound } from "lucide-react";
 
 export interface Room3D { light: boolean; window: boolean; tv: { on: boolean } }
 export interface Quarto3D { id: string; nome: string; cor: string; tv: boolean; Icon: ComponentType<{ className?: string }> }
@@ -101,9 +101,9 @@ function RoomMesh({ q, room, selected, occupied, onSelect, onLight, onWindow, on
       </Html>
       {occupied && (
         <Html center position={[cx, 0.35, cz]} zIndexRange={[10, 0]}>
-          <div className="pointer-events-none flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-500/90 px-2 py-1 text-[10px] font-semibold text-white shadow">
-            <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-white" />
-            PresenÃ§a detetada
+          <div className="pointer-events-none flex items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-500/90 px-2.5 py-1 text-[10px] font-semibold text-white shadow">
+            <UserRound className="h-3.5 w-3.5" />
+            Pessoa detetada
           </div>
         </Html>
       )}

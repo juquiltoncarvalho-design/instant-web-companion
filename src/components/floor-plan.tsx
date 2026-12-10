@@ -1,5 +1,5 @@
 import planta from "@/assets/planta.jpg";
-import { Lightbulb, AppWindow, PanelTopClose, Tv, Home, Radar } from "lucide-react";
+import { Lightbulb, AppWindow, PanelTopClose, Tv, Home, Radar, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { lazy, Suspense, useEffect, useState, type ComponentType } from "react";
 import type { Scene3D } from "@/components/house-3d";
@@ -179,19 +179,22 @@ export function FloorPlan({
             if (!detetado) return null;
             return (
               <button
-                key={`radar-${q.id}`}
+                key={`presence-${q.id}`}
                 type="button"
                 onClick={() => {
                   onSelect(q.id);
                   if (canControlPresence) onTogglePresence?.(q.id);
                 }}
-                title={`PresenÃ§a detetada - ${q.nome} (clicar para desativar)`}
-                aria-label={`Detetor de presenÃ§a ${q.nome}: movimento detetado`}
+                title={`Pessoa detetada em ${q.nome} (clicar para desativar)`}
+                aria-label={`PresenÃ§a detetada em ${q.nome}`}
                 aria-pressed={true}
-                className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 p-2 shadow-md transition bg-emerald-500 text-white border-emerald-200 ring-2 ring-emerald-400/40 scale-110 ${canControlPresence ? "cursor-pointer" : "cursor-default"}`}
+                className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 p-1.5 shadow-md transition bg-emerald-500 text-white border-emerald-200 ring-2 ring-emerald-400/40 ${canControlPresence ? "cursor-pointer" : "cursor-default"}`}
                 style={{ left: `${p.x}%`, top: `${p.y}%` }}
               >
-                <Radar className="h-4 w-4 animate-pulse" />
+                <span className="relative flex items-center justify-center">
+                  <UserRound className="h-5 w-5" />
+                  <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-lime-300 animate-pulse" />
+                </span>
               </button>
             );
           })}
