@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { Radar, Wifi } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Radar } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { parsePerson, type SensorRow } from "@/lib/presence-state";
@@ -10,10 +10,33 @@ function ocupado(row: SensorRow) {
   return Boolean(parsePerson(row));
 }
 
+function playDetectionSound() {
+  try {
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new Ctx();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g);
+    g.connect(ctx.destination);
+    o.type = "sine";
+    o.frequency.setValueAtTime(880, ctx.currentTime);
+    o.frequency.setValueAtTime(1174.66, ctx.currentTime + 0.12);
+    g.gain.setValueAtTime(0.0001, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.4);
+    o.start(ctx.currentTime);
+    o.stop(ctx.currentTime + 0.42);
+    o.onended = () => { void ctx.close().catch(() => {}); };
+  } catch {
+    // sem audio disponivel
+  }
+}
+
 export function PresenceCard({ homeId, canControl }: { homeId: string | null; canControl: boolean }) {
   const [rows, setRows] = useState<SensorRow[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const prevRef = useRef<Record<string, boolean> | null>(null);
 
   const loadSensors = useCallback(async () => {
     if (!homeId) return;
@@ -26,11 +49,20 @@ export function PresenceCard({ homeId, canControl }: { homeId: string | null; ca
       setError("NÃ£o foi possÃ­vel carregar os sensores.");
       return;
     }
-    setRows(((data ?? []) as any[]).map((r) => ({ ...r, person_name: null })));
+    const next = ((data ?? []) as any[]).map((r) => ({ ...r, person_name: null })) as SensorRow[];
+    const nextMap: Record<string, boolean> = {};
+    for (const r of next) nextMap[r.room] = ocupado(r);
+    if (prevRef.current) {
+      const appeared = next.some((r) => ocupado(r) && !prevRef.current?.[r.room]);
+      if (appeared) playDetectionSound();
+    }
+    prevRef.current = nextMap;
+    setRows(next);
   }, [homeId]);
 
   useEffect(() => {
     setRows([]);
+    prevRef.current = null;
     if (!homeId) return;
     void loadSensors();
     const name = `presence_card_${homeId}`;
@@ -47,10 +79,15 @@ export function PresenceCard({ homeId, canControl }: { homeId: string | null; ca
     if (!homeId || busy || !canControl) return;
     const row = rows.find((r) => r.room === room);
     if (!row) return;
-    const nextSource = ocupado(row) ? "manual" : "manual:Detetado";
+    const was = ocupado(row);
+    const nextSource = was ? "manual" : "manual:Detetado";
     const previous = rows;
+    const prevMap = prevRef.current;
     setBusy(true); setError(null);
-    setRows((current) => current.map((r) => r.room === room ? { ...r, source: nextSource, occupied: !ocupado(row) } : r));
+    if (!was) playDetectionSound();
+    const nextRows = rows.map((r) => r.room === room ? { ...r, source: nextSource, occupied: !was } : r);
+    setRows(nextRows);
+    prevRef.current = Object.fromEntries(nextRows.map((r) => [r.room, ocupado(r)]));
     try {
       const { error: updateError } = await supabase
         .from("presence_sensors")
@@ -60,6 +97,7 @@ export function PresenceCard({ homeId, canControl }: { homeId: string | null; ca
       if (updateError) throw updateError;
     } catch {
       setRows(previous);
+      prevRef.current = prevMap;
       setError("NÃ£o foi possÃ­vel guardar a alteraÃ§Ã£o. Tenta novamente.");
       void loadSensors();
     } finally { setBusy(false); }
