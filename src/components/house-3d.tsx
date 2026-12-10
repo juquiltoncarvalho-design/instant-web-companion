@@ -215,7 +215,7 @@ export default function House3D({ quartos, rooms, presence, selected, onSelect, 
                 <DeviceCard on={r.light} Icon={Lightbulb} title={`Luz â€” ${q.nome}`} sub={r.light ? "Ligada" : "Desligada"} cor="oklch(0.85 0.17 85)" onClick={() => onToggleLight(q.id)} />
                 <DeviceCard on={r.window} Icon={r.window ? AppWindow : PanelTopClose} title="Janela" sub={r.window ? "Aberta" : "Fechada"} cor="oklch(0.8 0.12 200)" onClick={() => onToggleWindow(q.id)} />
                 {q.tv && <DeviceCard on={r.tv.on} Icon={Tv} title="TelevisÃ£o" sub={r.tv.on ? "Ligada" : "Desligada"} cor="oklch(0.7 0.2 0)" onClick={() => onToggleTV(q.id)} />}
-                <DeviceCard on={!!presence[q.id]} Icon={Users} title="PresenÃ§a" sub={q.nome} cor="oklch(0.78 0.17 145)" onClick={() => onSelect(q.id)} right={presence[q.id] ? "Movimento" : "Vazio"} />
+                <DeviceCard on={!!presence[q.id]} Icon={Users} title="PresenÃ§a" sub={q.nome} cor="oklch(0.78 0.17 145)" onClick={() => onSelect(q.id)} right={presence[q.id] ? "Detetado" : "Vazio"} />
               </div>
             </div>
           );

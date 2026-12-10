@@ -4,10 +4,17 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { parsePerson, type SensorRow } from "@/lib/presence-state";
 
-const NOMES: Record<string, string> = { sala: "Sala", quarto1: "Quarto Principal", quarto2: "Quarto 2", cozinha: "Cozinha", banheiro: "Casa de Banho", corredor: "Corredor" };
+const ROOMS = [
+  { id: "sala", nome: "Sala" },
+  { id: "quarto1", nome: "Quarto Principal" },
+  { id: "quarto2", nome: "Quarto 2" },
+  { id: "cozinha", nome: "Cozinha" },
+  { id: "banheiro", nome: "Casa de Banho" },
+  { id: "corredor", nome: "Corredor" },
+] as const;
 
-function ocupado(row: SensorRow) {
-  return Boolean(parsePerson(row));
+function ocupado(row: SensorRow | undefined) {
+  return row ? Boolean(parsePerson(row)) : false;
 }
 
 function playDetectionSound() {
@@ -43,17 +50,19 @@ export function PresenceCard({ homeId, canControl }: { homeId: string | null; ca
     const { data, error: loadError } = await supabase
       .from("presence_sensors")
       .select("room, occupied, source")
-      .eq("home_id", homeId)
-      .order("room");
+      .eq("home_id", homeId);
     if (loadError) {
       setError("NÃ£o foi possÃ­vel carregar os sensores.");
       return;
     }
     const next = ((data ?? []) as any[]).map((r) => ({ ...r, person_name: null })) as SensorRow[];
     const nextMap: Record<string, boolean> = {};
-    for (const r of next) nextMap[r.room] = ocupado(r);
+    for (const room of ROOMS) {
+      const row = next.find((r) => r.room === room.id);
+      nextMap[room.id] = ocupado(row);
+    }
     if (prevRef.current) {
-      const appeared = next.some((r) => ocupado(r) && !prevRef.current?.[r.room]);
+      const appeared = ROOMS.some((room) => nextMap[room.id] && !prevRef.current?.[room.id]);
       if (appeared) playDetectionSound();
     }
     prevRef.current = nextMap;
@@ -78,32 +87,46 @@ export function PresenceCard({ homeId, canControl }: { homeId: string | null; ca
   const handleRoomClick = async (room: string) => {
     if (!homeId || busy || !canControl) return;
     const row = rows.find((r) => r.room === room);
-    if (!row) return;
     const was = ocupado(row);
     const nextSource = was ? "manual" : "manual:Detetado";
     const previous = rows;
     const prevMap = prevRef.current;
-    setBusy(true); setError(null);
+    setBusy(true);
+    setError(null);
     if (!was) playDetectionSound();
-    const nextRows = rows.map((r) => r.room === room ? { ...r, source: nextSource, occupied: !was } : r);
+
+    const nextRows = row
+      ? rows.map((r) => r.room === room ? { ...r, source: nextSource, occupied: !was } : r)
+      : [...rows, { room, source: nextSource, occupied: !was, person_name: null }];
     setRows(nextRows);
-    prevRef.current = Object.fromEntries(nextRows.map((r) => [r.room, ocupado(r)]));
+    prevRef.current = Object.fromEntries(ROOMS.map((r) => [r.id, ocupado(nextRows.find((x) => x.room === r.id))]));
+
     try {
-      const { error: updateError } = await supabase
+      const { data, error: updateError } = await supabase
         .from("presence_sensors")
         .update({ source: nextSource })
         .eq("home_id", homeId)
-        .eq("room", room);
+        .eq("room", room)
+        .select("room");
       if (updateError) throw updateError;
+      // Se a linha nÃ£o existia, tenta criar (upsert mÃ­nimo) para cobrir a casa toda.
+      if (!data || data.length === 0) {
+        const { error: upsertError } = await supabase
+          .from("presence_sensors")
+          .upsert({ home_id: homeId, room, source: nextSource }, { onConflict: "home_id,room" });
+        if (upsertError) throw upsertError;
+      }
     } catch {
       setRows(previous);
       prevRef.current = prevMap;
       setError("NÃ£o foi possÃ­vel guardar a alteraÃ§Ã£o. Tenta novamente.");
       void loadSensors();
-    } finally { setBusy(false); }
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const ativos = rows.filter(ocupado).length;
+  const ativos = ROOMS.filter((room) => ocupado(rows.find((r) => r.room === room.id))).length;
 
   return (
     <section className="rounded-2xl border border-border bg-card p-4">
@@ -113,20 +136,27 @@ export function PresenceCard({ homeId, canControl }: { homeId: string | null; ca
           <h3 className="font-medium">Detetores de PresenÃ§a</h3>
         </div>
         <span className={`text-xs px-2 py-1 rounded-full ${ativos > 0 ? "bg-emerald-500/15 text-emerald-400" : "bg-muted text-muted-foreground"}`}>
-          {ativos > 0 ? `${ativos} com movimento` : "Sem movimento"}
+          {ativos}/6 com movimento
         </span>
       </div>
       <p className="mb-3 text-xs text-muted-foreground">
         {canControl ? "Clica numa divisÃ£o para ativar/desativar o sensor de movimento." : "Estado dos sensores de movimento."}
       </p>
       <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
-        {rows.map((row) => {
+        {ROOMS.map((room) => {
+          const row = rows.find((r) => r.room === room.id);
           const on = ocupado(row);
           return (
-            <Button key={row.room} type="button" variant={on ? "default" : "secondary"} disabled={!canControl || busy} onClick={() => void handleRoomClick(row.room)}
-              className={`h-auto min-h-16 flex-col items-start gap-0 whitespace-normal break-words rounded-lg px-3 py-2.5 text-left text-xs transition disabled:opacity-60 ${on ? "bg-emerald-600 hover:bg-emerald-600/90 text-white" : ""}`}>
-              <span className="block font-medium">{NOMES[row.room] ?? row.room}</span>
-              <span className="mt-0.5 block opacity-90">{on ? "* Movimento detetado" : "o Sem movimento"}</span>
+            <Button
+              key={room.id}
+              type="button"
+              variant={on ? "default" : "secondary"}
+              disabled={!canControl || busy}
+              onClick={() => void handleRoomClick(room.id)}
+              className={`h-auto min-h-16 flex-col items-start gap-0 whitespace-normal break-words rounded-lg px-3 py-2.5 text-left text-xs transition disabled:opacity-60 ${on ? "bg-emerald-600 hover:bg-emerald-600/90 text-white" : ""}`}
+            >
+              <span className="block font-medium">{room.nome}</span>
+              <span className="mt-0.5 block opacity-90">{on ? "Movimento detetado" : "Sem movimento"}</span>
             </Button>
           );
         })}

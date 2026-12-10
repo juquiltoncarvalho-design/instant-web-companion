@@ -212,6 +212,23 @@ function Dashboard() {
     return () => { void supabase.removeChannel(ch); };
   }, [homes.current?.id]);
   const canControl = homes.current?.role === "owner" || homes.current?.role === "member";
+
+  const handleTogglePresence = useCallback(async (room: string) => {
+    const hid = homes.current?.id;
+    if (!hid || !canControl) return;
+    const isDetected = Boolean(presence[room]);
+    const nextSource = isDetected ? "manual" : "manual:Detetado";
+    setPresence((prev) => ({ ...prev, [room]: isDetected ? null : "Detetado" }));
+    const { error } = await supabase
+      .from("presence_sensors")
+      .update({ source: nextSource })
+      .eq("home_id", hid)
+      .eq("room", room);
+    if (error) {
+      setPresence((prev) => ({ ...prev, [room]: isDetected ? "Detetado" : null }));
+      window.alert("Nao foi possivel atualizar o detetor de presenca. Tenta novamente.");
+    }
+  }, [homes.current?.id, canControl, presence]);
   const [now, setNow] = useState(new Date());
   const [messages, setMessages] = useState<ChatMsg[]>([
     {
@@ -600,6 +617,8 @@ function Dashboard() {
           onToggleTV={toggleTV}
           onScene={applyScene3D}
           presence={presence}
+          onTogglePresence={handleTogglePresence}
+          canControlPresence={canControl}
           quartos={QUARTOS}
           rooms={state.rooms}
           selected={selectedRoom}

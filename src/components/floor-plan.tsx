@@ -1,5 +1,5 @@
 import planta from "@/assets/planta.jpg";
-import { Lightbulb, AppWindow, PanelTopClose, Tv, ChevronRight, Home, Users } from "lucide-react";
+import { Lightbulb, AppWindow, PanelTopClose, Tv, Home, Radar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { lazy, Suspense, useEffect, useState, type ComponentType } from "react";
 import type { Scene3D } from "@/components/house-3d";
@@ -37,6 +37,16 @@ const POS: Record<string, { x: number; y: number }> = {
   cozinha: { x: 87, y: 63 },
 };
 
+// PosiÃ§Ãµes dos detetores de presenÃ§a (dentro de cada divisÃ£o)
+const RADAR_POS: Record<string, { x: number; y: number }> = {
+  quarto1: { x: 32, y: 32 },
+  banheiro: { x: 62, y: 20 },
+  quarto2: { x: 72, y: 32 },
+  corredor: { x: 64, y: 48 },
+  sala: { x: 58, y: 78 },
+  cozinha: { x: 80, y: 75 },
+};
+
 export function FloorPlan({
   quartos,
   rooms,
@@ -48,6 +58,8 @@ export function FloorPlan({
   onToggleTV,
   onScene,
   presence,
+  onTogglePresence,
+  canControlPresence,
   sirenOn,
   onSiren,
 }: {
@@ -56,6 +68,8 @@ export function FloorPlan({
   onToggleTV?: (id: string) => void;
   onScene?: (s: Scene3D) => void;
   presence?: Record<string, string | null>;
+  onTogglePresence?: (room: string) => void;
+  canControlPresence?: boolean;
   quartos: readonly Quarto[];
   rooms: Record<string, Room>;
   selected: string;
@@ -67,17 +81,6 @@ export function FloorPlan({
   const [mode, setMode] = useState<"2d" | "3d">("2d");
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  const all = (k: "light" | "window" | "ac" | "tv") =>
-    quartos.filter((q) => k !== "tv" || q.tv).some((q) => {
-      const r = rooms[q.id];
-      if (!r) return false;
-      return k === "ac" ? r.ac.on : k === "tv" ? r.tv.on : r[k];
-    });
-  const geral = [
-    { k: "light" as const, label: "Luzes", Icon: Lightbulb },
-    { k: "window" as const, label: "Janelas", Icon: AppWindow },
-    { k: "tv" as const, label: "TelevisÃµes", Icon: Tv },
-  ];
 
   if (mode === "3d" && mounted) {
     return (
@@ -89,6 +92,10 @@ export function FloorPlan({
       </Suspense>
     );
   }
+
+  const selecionado = quartos.find((q) => q.id === selected);
+  const detetadoSelecionado = !!presence?.[selected];
+
   return (
     <section className="col-span-12 grid grid-cols-12 gap-4">
       <nav className="col-span-12 lg:col-span-2 flex lg:flex-col gap-2 overflow-x-auto rounded-2xl border border-border bg-card/60 p-2">
@@ -113,6 +120,7 @@ export function FloorPlan({
         <button onClick={() => setMode("3d")} className="absolute right-4 top-4 z-10 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">Ver em 3D</button>
         <div className="relative">
           <img src={planta} alt="Planta da casa" className="w-full rounded-xl" />
+
           {quartos.map((q) => {
             const w = WIN[q.id];
             if (!w) return null;
@@ -135,37 +143,53 @@ export function FloorPlan({
               </button>
             );
           })}
+
           {quartos.map((q) => {
             const p = POS[q.id];
             const on = rooms[q.id]?.light;
             if (!p) return null;
-            const person = presence?.[q.id];
             return (
               <button
                 key={q.id}
                 onClick={() => { onToggleLight(q.id); onSelect(q.id); }}
-                title={person ? `${q.nome} â€” Movimento detetado` : `Luz - ${q.nome}`}
+                title={`Luz - ${q.nome}`}
                 className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full transition"
                 style={{ left: `${p.x}%`, top: `${p.y}%` }}
               >
-                <span className="relative block">
-                  <span
-                    className="block h-9 w-9 rounded-full border-2 flex items-center justify-center"
-                    style={{
-                      borderColor: q.cor,
-                      background: on ? q.cor : "var(--background)",
-                      boxShadow: on ? `0 0 28px 10px ${q.cor}` : "none",
-                      opacity: on ? 1 : 0.85,
-                    }}
-                  >
-                    <Lightbulb className="h-4 w-4" />
-                  </span>
-                  {person && (
-                    <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-500 px-1 text-[8px] font-bold text-white" title="Movimento detetado">
-                      â—
-                    </span>
-                  )}
+                <span
+                  className="block h-9 w-9 rounded-full border-2 flex items-center justify-center"
+                  style={{
+                    borderColor: q.cor,
+                    background: on ? q.cor : "var(--background)",
+                    boxShadow: on ? `0 0 28px 10px ${q.cor}` : "none",
+                    opacity: on ? 1 : 0.85,
+                  }}
+                >
+                  <Lightbulb className="h-4 w-4" />
                 </span>
+              </button>
+            );
+          })}
+
+          {quartos.map((q) => {
+            const p = RADAR_POS[q.id];
+            if (!p) return null;
+            const detetado = !!presence?.[q.id];
+            return (
+              <button
+                key={`radar-${q.id}`}
+                type="button"
+                onClick={() => {
+                  onSelect(q.id);
+                  if (canControlPresence) onTogglePresence?.(q.id);
+                }}
+                title={detetado ? `PresenÃ§a detetada - ${q.nome}` : `Sem presenÃ§a - ${q.nome}`}
+                aria-label={`Detetor de presenÃ§a ${q.nome}: ${detetado ? "movimento detetado" : "sem movimento"}`}
+                aria-pressed={detetado}
+                className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 p-1.5 shadow-sm transition ${detetado ? "bg-emerald-500 text-white border-emerald-300 scale-110" : "bg-background/90 text-muted-foreground border-border hover:bg-accent"} ${canControlPresence ? "cursor-pointer" : "cursor-default"}`}
+                style={{ left: `${p.x}%`, top: `${p.y}%` }}
+              >
+                <Radar className={`h-4 w-4 ${detetado ? "animate-pulse" : ""}`} />
               </button>
             );
           })}
@@ -173,17 +197,19 @@ export function FloorPlan({
       </div>
 
       <aside className="flex min-w-0 rounded-xl border border-border bg-muted/30 p-4">
-          <div className="w-full">
+        <div className="w-full">
           <p className="text-xs text-muted-foreground">DivisÃ£o selecionada</p>
-          <h4 className="mt-1 text-lg font-semibold break-words">{quartos.find((q) => q.id === selected)?.nome}</h4>
+          <h4 className="mt-1 text-lg font-semibold break-words">{selecionado?.nome}</h4>
           <p className="my-3 text-sm text-muted-foreground">
-            {presence?.[selected]
-              ? <span className="font-medium text-emerald-400">* Movimento detetado</span>
+            {detetadoSelecionado
+              ? <span className="font-medium text-emerald-400">Movimento detetado</span>
               : "Sem movimento nesta divisÃ£o"}
           </p>
-          <p className="text-xs text-muted-foreground">Usa o cartÃ£o <strong>Detetores de PresenÃ§a</strong> para ligar/desligar o sensor.</p>
-          </div>
-        </aside>
+          <p className="text-xs text-muted-foreground">
+            Clica no Ã­cone <Radar className="inline h-3 w-3" /> da planta ou no cartÃ£o <strong>Detetores de PresenÃ§a</strong> para ligar/desligar o sensor.
+          </p>
+        </div>
+      </aside>
     </section>
   );
 }
