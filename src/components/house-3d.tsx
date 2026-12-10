@@ -99,6 +99,14 @@ function RoomMesh({ q, room, selected, occupied, onSelect, onLight, onWindow, on
           <span className="h-1.5 w-1.5 rounded-full" style={{ background: q.cor }} />{q.nome}
         </div>
       </Html>
+      {occupied && (
+        <Html center position={[cx, 0.35, cz]} zIndexRange={[10, 0]}>
+          <div className="pointer-events-none flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-500/90 px-2 py-1 text-[10px] font-semibold text-white shadow">
+            <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-white" />
+            PresenÃ§a detetada
+          </div>
+        </Html>
+      )}
     </group>
   );
 }

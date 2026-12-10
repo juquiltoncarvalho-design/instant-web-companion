@@ -176,6 +176,7 @@ export function FloorPlan({
             const p = RADAR_POS[q.id];
             if (!p) return null;
             const detetado = !!presence?.[q.id];
+            if (!detetado) return null;
             return (
               <button
                 key={`radar-${q.id}`}
@@ -184,13 +185,13 @@ export function FloorPlan({
                   onSelect(q.id);
                   if (canControlPresence) onTogglePresence?.(q.id);
                 }}
-                title={detetado ? `PresenÃ§a detetada - ${q.nome}` : `Sem presenÃ§a - ${q.nome}`}
-                aria-label={`Detetor de presenÃ§a ${q.nome}: ${detetado ? "movimento detetado" : "sem movimento"}`}
-                aria-pressed={detetado}
-                className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 p-2 shadow-md transition ${detetado ? "bg-emerald-500 text-white border-emerald-200 ring-2 ring-emerald-400/40 scale-110" : "bg-background/95 text-muted-foreground border-border hover:bg-accent hover:text-foreground"} ${canControlPresence ? "cursor-pointer" : "cursor-default"}`}
+                title={`PresenÃ§a detetada - ${q.nome} (clicar para desativar)`}
+                aria-label={`Detetor de presenÃ§a ${q.nome}: movimento detetado`}
+                aria-pressed={true}
+                className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 p-2 shadow-md transition bg-emerald-500 text-white border-emerald-200 ring-2 ring-emerald-400/40 scale-110 ${canControlPresence ? "cursor-pointer" : "cursor-default"}`}
                 style={{ left: `${p.x}%`, top: `${p.y}%` }}
               >
-                <Radar className={`h-4 w-4 ${detetado ? "animate-pulse" : ""}`} />
+                <Radar className="h-4 w-4 animate-pulse" />
               </button>
             );
           })}
