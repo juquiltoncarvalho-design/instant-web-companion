@@ -2,7 +2,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { OrbitControls, Html, Environment, Lightformer, RoundedBox } from "@react-three/drei";
 import { useRef, useState, type ComponentType } from "react";
 import type { PointLight, Mesh } from "three";
-import { Lightbulb, AppWindow, Tv, Sun, Sofa, Clapperboard, Moon, LogOut, Power, PanelTopClose, Users, Siren } from "lucide-react";
+import { Lightbulb, AppWindow, Tv, Sun, Sofa, Clapperboard, Moon, LogOut, Power, PanelTopClose, Users, Siren, Radar } from "lucide-react";
 
 export interface Room3D { light: boolean; window: boolean; tv: { on: boolean } }
 export interface Quarto3D { id: string; nome: string; cor: string; tv: boolean; Icon: ComponentType<{ className?: string }> }
@@ -139,7 +139,7 @@ function DeviceCard({ on, Icon, title, sub, cor, onClick, right }: { on: boolean
   );
 }
 
-export default function House3D({ quartos, rooms, presence, selected, onSelect, onToggleLight, onToggleWindow, onToggleTV, onScene, onAllOff, onBack, sirenOn, onSiren }: {
+export default function House3D({ quartos, rooms, presence, selected, onSelect, onToggleLight, onToggleWindow, onToggleTV, onTogglePresence, onScene, onAllOff, onBack, sirenOn, onSiren, canControlPresence }: {
   quartos: readonly Quarto3D[]; rooms: Record<string, Room3D>; presence: Record<string, string | null>; selected: string;
   onSelect: (id: string) => void; onToggleLight: (id: string) => void; onToggleWindow: (id: string) => void; onToggleTV: (id: string) => void;
   onScene: (s: Scene3D) => void; onAllOff: () => void; onBack: () => void; sirenOn: boolean; onSiren: () => void;
@@ -215,7 +215,7 @@ export default function House3D({ quartos, rooms, presence, selected, onSelect, 
                 <DeviceCard on={r.light} Icon={Lightbulb} title={`Luz â€” ${q.nome}`} sub={r.light ? "Ligada" : "Desligada"} cor="oklch(0.85 0.17 85)" onClick={() => onToggleLight(q.id)} />
                 <DeviceCard on={r.window} Icon={r.window ? AppWindow : PanelTopClose} title="Janela" sub={r.window ? "Aberta" : "Fechada"} cor="oklch(0.8 0.12 200)" onClick={() => onToggleWindow(q.id)} />
                 {q.tv && <DeviceCard on={r.tv.on} Icon={Tv} title="TelevisÃ£o" sub={r.tv.on ? "Ligada" : "Desligada"} cor="oklch(0.7 0.2 0)" onClick={() => onToggleTV(q.id)} />}
-                <DeviceCard on={!!presence[q.id]} Icon={Users} title="PresenÃ§a" sub={q.nome} cor="oklch(0.78 0.17 145)" onClick={() => onSelect(q.id)} right={presence[q.id] ? "Detetado" : "Vazio"} />
+                <DeviceCard on={!!presence[q.id]} Icon={Radar} title="Detetor de presenÃ§a" sub={presence[q.id] ? "Movimento detetado" : "Sem movimento"} cor="oklch(0.78 0.17 145)" onClick={() => { onSelect(q.id); if (canControlPresence) onTogglePresence?.(q.id); }} right={presence[q.id] ? "Detetado" : "Vazio"} />
               </div>
             </div>
           );

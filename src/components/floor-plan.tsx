@@ -87,7 +87,8 @@ export function FloorPlan({
       <Suspense fallback={<div className="col-span-12 h-[340px] lg:h-[520px] animate-pulse rounded-3xl bg-muted" />}>
         <House3D quartos={quartos} rooms={rooms} presence={presence ?? {}} selected={selected} onSelect={onSelect}
           onToggleLight={onToggleLight} onToggleWindow={(id) => onSetDoor(id, !rooms[id]?.window)}
-          onToggleTV={(id) => onToggleTV?.(id)} onScene={(s) => onScene?.(s)}
+          onToggleTV={(id) => onToggleTV?.(id)} onTogglePresence={onTogglePresence} canControlPresence={canControlPresence}
+          onScene={(s) => onScene?.(s)}
           onAllOff={() => { onSetAll("light", false); }} onBack={() => setMode("2d")} sirenOn={!!sirenOn} onSiren={() => onSiren?.()} />
       </Suspense>
     );
