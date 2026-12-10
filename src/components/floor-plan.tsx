@@ -39,12 +39,12 @@ const POS: Record<string, { x: number; y: number }> = {
 
 // PosiÃ§Ãµes dos detetores de presenÃ§a (dentro de cada divisÃ£o)
 const RADAR_POS: Record<string, { x: number; y: number }> = {
-  quarto1: { x: 32, y: 32 },
-  banheiro: { x: 62, y: 20 },
-  quarto2: { x: 72, y: 32 },
-  corredor: { x: 64, y: 48 },
-  sala: { x: 58, y: 78 },
-  cozinha: { x: 80, y: 75 },
+  quarto1: { x: 30, y: 32 },
+  banheiro: { x: 54, y: 24 },
+  quarto2: { x: 78, y: 32 },
+  corredor: { x: 52, y: 52 },
+  sala: { x: 56, y: 78 },
+  cozinha: { x: 76, y: 78 },
 };
 
 export function FloorPlan({
@@ -186,7 +186,7 @@ export function FloorPlan({
                 title={detetado ? `PresenÃ§a detetada - ${q.nome}` : `Sem presenÃ§a - ${q.nome}`}
                 aria-label={`Detetor de presenÃ§a ${q.nome}: ${detetado ? "movimento detetado" : "sem movimento"}`}
                 aria-pressed={detetado}
-                className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 p-1.5 shadow-sm transition ${detetado ? "bg-emerald-500 text-white border-emerald-300 scale-110" : "bg-background/90 text-muted-foreground border-border hover:bg-accent"} ${canControlPresence ? "cursor-pointer" : "cursor-default"}`}
+                className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 p-2 shadow-md transition ${detetado ? "bg-emerald-500 text-white border-emerald-200 ring-2 ring-emerald-400/40 scale-110" : "bg-background/95 text-muted-foreground border-border hover:bg-accent hover:text-foreground"} ${canControlPresence ? "cursor-pointer" : "cursor-default"}`}
                 style={{ left: `${p.x}%`, top: `${p.y}%` }}
               >
                 <Radar className={`h-4 w-4 ${detetado ? "animate-pulse" : ""}`} />

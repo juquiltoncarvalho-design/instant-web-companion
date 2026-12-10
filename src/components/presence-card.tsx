@@ -153,10 +153,13 @@ export function PresenceCard({ homeId, canControl }: { homeId: string | null; ca
               variant={on ? "default" : "secondary"}
               disabled={!canControl || busy}
               onClick={() => void handleRoomClick(room.id)}
-              className={`h-auto min-h-16 flex-col items-start gap-0 whitespace-normal break-words rounded-lg px-3 py-2.5 text-left text-xs transition disabled:opacity-60 ${on ? "bg-emerald-600 hover:bg-emerald-600/90 text-white" : ""}`}
+              className={`h-auto min-h-[72px] flex-col items-start justify-center gap-1 whitespace-normal break-words rounded-xl px-3 py-3 text-left text-xs transition disabled:opacity-60 ${on ? "bg-emerald-600 hover:bg-emerald-600/90 text-white shadow-sm" : "bg-muted/60"}`}
             >
-              <span className="block font-medium">{room.nome}</span>
-              <span className="mt-0.5 block opacity-90">{on ? "Movimento detetado" : "Sem movimento"}</span>
+              <span className="flex w-full items-center gap-2">
+                <Radar className={`h-3.5 w-3.5 shrink-0 ${on ? "animate-pulse" : "opacity-70"}`} />
+                <span className="font-medium">{room.nome}</span>
+              </span>
+              <span className="block pl-5 opacity-90">{on ? "Movimento detetado" : "Sem movimento"}</span>
             </Button>
           );
         })}
