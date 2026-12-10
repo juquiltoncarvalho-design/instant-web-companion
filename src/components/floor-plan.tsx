@@ -196,17 +196,26 @@ export function FloorPlan({
         </div>
       </div>
 
-      <aside className="flex min-w-0 rounded-xl border border-border bg-muted/30 p-4">
+      <aside className="col-span-12 lg:col-span-3 flex min-w-0 rounded-xl border border-border bg-muted/30 p-4">
         <div className="w-full">
           <p className="text-xs text-muted-foreground">DivisÃ£o selecionada</p>
           <h4 className="mt-1 text-lg font-semibold break-words">{selecionado?.nome}</h4>
-          <p className="my-3 text-sm text-muted-foreground">
-            {detetadoSelecionado
-              ? <span className="font-medium text-emerald-400">Movimento detetado</span>
-              : "Sem movimento nesta divisÃ£o"}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Clica no Ã­cone <Radar className="inline h-3 w-3" /> da planta ou no cartÃ£o <strong>Detetores de PresenÃ§a</strong> para ligar/desligar o sensor.
+          <div className={`my-3 rounded-lg px-3 py-2 text-sm ${detetadoSelecionado ? "bg-emerald-500/15 text-emerald-400" : "bg-muted text-muted-foreground"}`}>
+            {detetadoSelecionado ? "Movimento detetado" : "Sem movimento"}
+          </div>
+          {canControlPresence && (
+            <Button
+              type="button"
+              variant={detetadoSelecionado ? "default" : "secondary"}
+              className={`w-full justify-start gap-2 ${detetadoSelecionado ? "bg-emerald-600 hover:bg-emerald-600/90 text-white" : ""}`}
+              onClick={() => selected && onTogglePresence?.(selected)}
+            >
+              <Radar className="h-4 w-4" />
+              {detetadoSelecionado ? "Desativar sensor" : "Ativar sensor"}
+            </Button>
+          )}
+          <p className="mt-3 text-xs text-muted-foreground">
+            TambÃ©m podes clicar no Ã­cone <Radar className="inline h-3 w-3" /> dentro da planta.
           </p>
         </div>
       </aside>
