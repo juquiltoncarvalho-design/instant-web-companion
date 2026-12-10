@@ -176,26 +176,39 @@ export function FloorPlan({
             const p = RADAR_POS[q.id];
             if (!p) return null;
             const detetado = !!presence?.[q.id];
-            if (!detetado) return null;
             return (
               <button
-                key={`presence-${q.id}`}
+                key={`radar-${q.id}`}
                 type="button"
                 onClick={() => {
                   onSelect(q.id);
                   if (canControlPresence) onTogglePresence?.(q.id);
                 }}
-                title={`Pessoa detetada em ${q.nome} (clicar para desativar)`}
-                aria-label={`PresenÃ§a detetada em ${q.nome}`}
-                aria-pressed={true}
-                className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 p-1.5 shadow-md transition bg-emerald-500 text-white border-emerald-200 ring-2 ring-emerald-400/40 ${canControlPresence ? "cursor-pointer" : "cursor-default"}`}
+                title={detetado ? `Detetor ativo - ${q.nome} (clicar para desativar)` : `Detetor de presenÃ§a - ${q.nome} (clicar para ativar)`}
+                aria-label={`Detetor de presenÃ§a ${q.nome}: ${detetado ? "movimento detetado" : "sem movimento"}`}
+                aria-pressed={detetado}
+                className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 p-1.5 shadow-md transition ${detetado ? "bg-emerald-500 text-white border-emerald-200 ring-2 ring-emerald-400/40" : "bg-background/95 text-muted-foreground border-border hover:bg-accent hover:text-foreground"} ${canControlPresence ? "cursor-pointer" : "cursor-default"}`}
                 style={{ left: `${p.x}%`, top: `${p.y}%` }}
               >
-                <span className="relative flex items-center justify-center">
-                  <UserRound className="h-5 w-5" />
-                  <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-lime-300 animate-pulse" />
-                </span>
+                <Radar className={`h-4 w-4 ${detetado ? "animate-pulse" : ""}`} />
               </button>
+            );
+          })}
+
+          {quartos.map((q) => {
+            const p = RADAR_POS[q.id];
+            if (!p || !presence?.[q.id]) return null;
+            return (
+              <div
+                key={`person-${q.id}`}
+                className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
+                style={{ left: `${p.x}%`, top: `calc(${p.y}% + 28px)` }}
+                title={`Pessoa detetada em ${q.nome}`}
+              >
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white shadow-md ring-2 ring-emerald-200/60">
+                  <UserRound className="h-4 w-4" />
+                </span>
+              </div>
             );
           })}
         </div>
