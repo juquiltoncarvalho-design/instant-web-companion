@@ -57,7 +57,7 @@ interface HomeState {
   alarm?: boolean;
 }
 
-/** LÃª o estado persistido, aceitando o formato antigo (`rooms`/`siren`). */
+/** LÃª o estÃ£o persistido, aceitando o formato antigo (`rooms`/`siren`). */
 function normalizeHomeState(remote: HomeState | null): HomeState {
   if (!remote) return defaultHome();
   const rooms = remote.devices ?? remote.rooms;
@@ -226,7 +226,7 @@ function Dashboard() {
       .eq("room", room);
     if (error) {
       setPresence((prev) => ({ ...prev, [room]: isDetected ? "Detetado" : null }));
-      window.alert("Nao foi possivel atualizar o detetor de presenca. Tenta novamente.");
+      window.alert("NÃ£o foi possÃ­vel atualizar o detetor de presenÃ§a. Tenta novamente.");
     }
   }, [homes.current?.id, canControl, presence]);
   const [now, setNow] = useState(new Date());
