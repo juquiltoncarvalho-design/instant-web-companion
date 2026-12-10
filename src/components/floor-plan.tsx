@@ -175,8 +175,13 @@ export function FloorPlan({
       <aside className="flex min-w-0 rounded-xl border border-border bg-muted/30 p-4">
           <div className="w-full">
           <p className="text-xs text-muted-foreground">DivisÃ£o selecionada</p>
-          <h4 className="mt-1 text-lg font-semibold break-words">{QUARTOS.find((q) => q.id === selected)?.nome}</h4>
-          <p className="my-3 text-sm text-muted-foreground">Usa o cartÃ£o <strong>Detetores de PresenÃ§a</strong> para ver ou alterar o sensor de movimento.</p>
+          <h4 className="mt-1 text-lg font-semibold break-words">{quartos.find((q) => q.id === selected)?.nome}</h4>
+          <p className="my-3 text-sm text-muted-foreground">
+            {presence?.[selected]
+              ? <span className="font-medium text-emerald-400">* Movimento detetado</span>
+              : "Sem movimento nesta divisÃ£o"}
+          </p>
+          <p className="text-xs text-muted-foreground">Usa o cartÃ£o <strong>Detetores de PresenÃ§a</strong> para ligar/desligar o sensor.</p>
           </div>
         </aside>
     </section>
