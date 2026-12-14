@@ -16,7 +16,16 @@ export function useHomes() {
       const homes = (data ?? []).map((m: any) => ({ id: m.home_id, name: m.homes?.name ?? "Casa", role: m.role }));
       setList(homes);
       const saved = localStorage.getItem("casa_atual");
-      setCurrent(homes.find((h) => h.id === saved) ?? homes.find((h) => h.role === "owner") ?? homes[0] ?? null);
+      const savedHome = homes.find((h) => h.id === saved) ?? null;
+      // Se o utilizador foi convidado para uma casa (member/viewer), prefere essa casa
+      // em vez da casa pessoal criada automaticamente.
+      const preferred =
+        savedHome ??
+        homes.find((h) => h.role === "member" || h.role === "viewer") ??
+        homes.find((h) => h.role === "owner") ??
+        homes[0] ??
+        null;
+      setCurrent(preferred);
     })();
   }, []);
   const select = (id: string) => {

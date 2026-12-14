@@ -7,7 +7,7 @@ type Notificacao = { id: string; title: string; body: string | null; read: boole
 
 export function AppHeader({ homes, current, onSelect }: { homes: HomeRef[]; current: HomeRef | null; onSelect: (id: string) => void }) {
   const navigate = useNavigate();
-  const papel = current?.role === "owner" ? "Dono" : current?.role === "member" ? "Familiar" : "Visitante";
+  const papel = current?.role === "owner" ? "Dono" : current?.role === "member" ? "Utilizador" : current?.role === "viewer" ? "Visitante" : "";
   const [notificacoes, setNotificacoes] = useState<Notificacao[]>([]);
   const [aberto, setAberto] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -41,10 +41,10 @@ export function AppHeader({ homes, current, onSelect }: { homes: HomeRef[]; curr
       </div>
       <div className="flex items-center gap-2">
         <button onClick={() => navigate({ to: "/conta" })} className="rounded-full border border-border px-3 py-1 hover:bg-accent">Conta</button>
-        <button onClick={() => navigate({ to: "/membros" })} className="rounded-full border border-border px-3 py-1 hover:bg-accent">Membros</button>
+        {current?.role === "owner" && <button onClick={() => navigate({ to: "/membros" })} className="rounded-full border border-border px-3 py-1 hover:bg-accent">Membros</button>}
         {isAdmin && <button onClick={() => navigate({ to: "/admin" })} className="rounded-full border border-border px-3 py-1 hover:bg-accent">Admin</button>}
         <div className="relative">
-          <button onClick={() => { setAberto(!aberto); if (!aberto) void marcarLidas(); }} className="rounded-full border border-border px-3 py-1 hover:bg-accent" title="Notificações">
+          <button onClick={() => { setAberto(!aberto); if (!aberto) void marcarLidas(); }} className="rounded-full border border-border px-3 py-1 hover:bg-accent" title="NotificaÃ§Ãµes">
             Avisos{notificacoes.length > 0 ? ` (${notificacoes.length})` : ""}
           </button>
           {aberto && notificacoes.length > 0 && (
