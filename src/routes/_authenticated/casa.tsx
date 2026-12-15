@@ -187,6 +187,17 @@ function useHomeState(homeId: string | null) {
 // ---------------- Component ----------------
 function Dashboard() {
   const homes = useHomes();
+  const [newHomeName, setNewHomeName] = useState("");
+  const [creatingHome, setCreatingHome] = useState(false);
+  const [homeMsg, setHomeMsg] = useState("");
+  const createHome = async () => {
+    setCreatingHome(true);
+    setHomeMsg("");
+    const { error } = await supabase.rpc("create_my_home", { _name: newHomeName || "A minha casa" });
+    if (error) setHomeMsg(error.message);
+    else { await homes.refresh(); }
+    setCreatingHome(false);
+  };
   const { state, push } = useHomeState(homes.current?.id ?? null);
   const [presence, setPresence] = useState<Record<string, string | null>>({});
   useEffect(() => {
@@ -552,6 +563,30 @@ function Dashboard() {
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, aiLoading]);
+
+  if (!homes.loading && homes.list.length === 0) {
+    return (
+      <div className="min-h-screen w-full bg-background text-foreground p-4 md:p-8">
+        <div className="max-w-xl mx-auto space-y-4">
+          <div className="rounded-2xl border border-border bg-card p-6 space-y-4">
+            <h1 className="text-2xl font-light">Bem-vindo</h1>
+            <p className="text-sm text-muted-foreground">Escolhe como queres usar a app:</p>
+            <div className="rounded-xl border border-border p-4 space-y-3">
+              <h2 className="font-medium">Sou Dono (criar a minha casa)</h2>
+              <input className="w-full rounded-md border border-border bg-background px-3 py-2" placeholder="Nome da casa (ex.: A minha casa)" value={newHomeName} onChange={(e) => setNewHomeName(e.target.value)} />
+              <button onClick={() => void createHome()} disabled={creatingHome} className="rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-60">{creatingHome ? "A criar..." : "Criar casa"}</button>
+            </div>
+            <div className="rounded-xl border border-border p-4 space-y-2">
+              <h2 className="font-medium">Sou Cliente / Utilizador</h2>
+              <p className="text-sm text-muted-foreground">Se foste convidado, pede ao dono para te convidar com o teu email. Depois entra novamente e a casa aparece aqui automaticamente.</p>
+            </div>
+            {homeMsg && <p className="text-sm text-destructive">{homeMsg}</p>}
+            <button className="text-sm underline text-muted-foreground" onClick={async () => { await supabase.auth.signOut(); window.location.href = "/auth"; }}>Sair</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen w-full bg-background text-foreground p-4 md:p-8">
