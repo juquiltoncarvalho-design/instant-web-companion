@@ -23,6 +23,7 @@ function MembrosPage() {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"member" | "viewer">("member");
   const [msg, setMsg] = useState("");
+  const [lastInvite, setLastInvite] = useState<{ email: string; role: string } | null>(null);
   const souDono = current?.role === "owner";
 
   const carregar = async () => {
@@ -38,6 +39,11 @@ function MembrosPage() {
   };
 
   useEffect(() => { void carregar(); }, [current?.id, souDono]);
+
+  const inviteText = (targetEmail: string, targetRole: string) => {
+    const papel = targetRole === "viewer" ? "Visitante" : "Utilizador";
+    return `Foste convidado(a) como ${papel} para "${current?.name ?? "Casa Inteligente"}".\n\nEntra aqui: ${window.location.origin}/auth\nUsa este email para criar conta/entrar: ${targetEmail}`;
+  };
 
   const convidar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -68,16 +74,17 @@ function MembrosPage() {
       });
       const data = await r.json().catch(() => ({}));
       if (!r.ok) {
-        const detail = (data && (data.error || data.message)) ? ` (${data.error || data.message})` : "";
-        emailStatus = ` Convite registado, mas o email automatico nao foi enviado${detail}.`;
+        const detail = (data && (data.error || (data as any).message)) ? ` (${(data as any).error || (data as any).message})` : "";
+        emailStatus = ` Email automatico nao enviado${detail}.`;
       } else {
         emailStatus = " Email de convite enviado.";
       }
     } catch {
-      emailStatus = " Convite registado, mas o email automatico nao foi enviado.";
+      emailStatus = " Email automatico nao enviado.";
     }
 
-    setMsg(`Convite registado para ${emailLimpo}.${emailStatus} Se ja tiver conta, o acesso e dado de imediato. Se nao tiver, deve criar conta com este email em ${window.location.origin}/auth.`);
+    setLastInvite({ email: emailLimpo, role });
+    setMsg(`Convite registado para ${emailLimpo}.${emailStatus}`);
     setEmail("");
     void carregar();
   };
@@ -90,6 +97,25 @@ function MembrosPage() {
     const { error } = await supabase.from("home_members").update({ removed_at: new Date().toISOString(), removed_by: user?.id ?? null }).eq("id", m.id);
     setMsg(error ? error.message : "Membro removido.");
     if (!error) void carregar();
+  };
+
+  const copiarConvite = async () => {
+    if (!lastInvite) return;
+    await navigator.clipboard.writeText(inviteText(lastInvite.email, lastInvite.role));
+    setMsg(`Mensagem de convite copiada. Cola no WhatsApp/email para ${lastInvite.email}.`);
+  };
+
+  const partilharWhatsApp = () => {
+    if (!lastInvite) return;
+    const url = `https://wa.me/?text=${encodeURIComponent(inviteText(lastInvite.email, lastInvite.role))}`;
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
+  const abrirEmail = () => {
+    if (!lastInvite) return;
+    const subject = encodeURIComponent(`Convite para ${current?.name ?? "Casa Inteligente"}`);
+    const body = encodeURIComponent(inviteText(lastInvite.email, lastInvite.role));
+    window.location.href = `mailto:${encodeURIComponent(lastInvite.email)}?subject=${subject}&body=${body}`;
   };
 
   return (
@@ -125,6 +151,19 @@ function MembrosPage() {
               <option value="viewer">Visitante - so ver</option>
             </select>
             <button className="rounded-md bg-primary px-4 py-2 text-primary-foreground">Enviar convite</button>
+
+            {lastInvite && (
+              <div className="rounded-xl border border-border bg-background p-3 space-y-2">
+                <p className="text-sm font-medium">Enviar convite manualmente (sem configurar nada)</p>
+                <p className="text-xs text-muted-foreground">O acesso jÃ¡ ficou registado para {lastInvite.email}. Podes enviar o link por aqui:</p>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={partilharWhatsApp} className="rounded-md border border-border px-3 py-2 text-sm">WhatsApp</button>
+                  <button type="button" onClick={abrirEmail} className="rounded-md border border-border px-3 py-2 text-sm">Email</button>
+                  <button type="button" onClick={() => void copiarConvite()} className="rounded-md border border-border px-3 py-2 text-sm">Copiar mensagem</button>
+                </div>
+              </div>
+            )}
+
             {convites.length > 0 && (
               <div className="pt-2 text-sm text-muted-foreground">
                 Convites pendentes: {convites.filter((c) => !c.accepted_at).map((c) => c.email).join(", ")}
