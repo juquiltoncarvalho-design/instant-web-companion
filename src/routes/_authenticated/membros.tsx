@@ -67,8 +67,12 @@ function MembrosPage() {
         }),
       });
       const data = await r.json().catch(() => ({}));
-      if (!r.ok) emailStatus = " Convite registado, mas o email automatico nao foi enviado (configurar RESEND_API_KEY na Vercel).";
-      else emailStatus = " Email de convite enviado.";
+      if (!r.ok) {
+        const detail = (data && (data.error || data.message)) ? ` (${data.error || data.message})` : "";
+        emailStatus = ` Convite registado, mas o email automatico nao foi enviado${detail}.`;
+      } else {
+        emailStatus = " Email de convite enviado.";
+      }
     } catch {
       emailStatus = " Convite registado, mas o email automatico nao foi enviado.";
     }
